@@ -1,11 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Panel, useReactFlow, type Viewport } from '@xyflow/react'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pause, Play, StickyNote, X } from 'lucide-react'
 import { IconButton } from '@/components/ui/Button'
 import { useCanvasStore, useCanvasStoreApi } from '@/stores/canvas-store-context'
 import type { CanvasEdge } from '../types/edges'
 import type { CanvasNode } from '../types/nodes'
-import { slideRect, slideTitle, stepSlide, type SlideStep } from '../utils/presentation'
+import { formatElapsed, slideRect, slideTitle, stepSlide, type SlideStep } from '../utils/presentation'
+import { t } from '@/i18n'
 
 /** مدة الانتقال بين الشرائح؛ المستخدمون الذين يفضلون تقليل الحركة ينتقلون فوراً. */
 function motionDuration(ms: number): number {
@@ -14,6 +15,35 @@ function motionDuration(ms: number): number {
 
 const NEXT_KEYS = new Set(['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'n', 'N'])
 const PREVIOUS_KEYS = new Set(['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p', 'P'])
+
+/**
+ * مؤقت العرض: يبدأ مع تركيب الشريط (أي مع بدء العرض) ويتوقف مؤقتاً بزر. يُحسب من فروق Date.now لا من عدّ المؤقّت،
+ * فلا ينحرف حين يبطّئ المتصفح المؤقتات في تبويب خلفي. لا يُعلَن للقارئ الشاشي كل ثانية (aria-live=off).
+ */
+function Stopwatch() {
+  const [elapsed, setElapsed] = useState(0)
+  const [paused, setPaused] = useState(false)
+  useEffect(() => {
+    if (paused) return
+    let last = Date.now()
+    const id = window.setInterval(() => {
+      const now = Date.now()
+      setElapsed((value) => value + (now - last))
+      last = now
+    }, 500)
+    return () => window.clearInterval(id)
+  }, [paused])
+  return (
+    <div className="flex items-center gap-0.5 ps-1">
+      <span role="timer" aria-live="off" aria-label={t('Elapsed time')} className="min-w-11 text-center text-xs text-muted tabular-nums">
+        {formatElapsed(elapsed)}
+      </span>
+      <IconButton label={paused ? t('Resume timer') : t('Pause timer')} onClick={() => setPaused((value) => !value)} className="size-8">
+        {paused ? <Play className="size-4" aria-hidden="true" /> : <Pause className="size-4" aria-hidden="true" />}
+      </IconButton>
+    </div>
+  )
+}
 
 /**
  * وضع العرض: كل مجموعة شريحة، والكاميرا تطير من واحدة إلى التي بعدها. الواجهة المحيطة تُخفى (انظر CanvasEditor)
@@ -30,6 +60,8 @@ export function PresentationMode() {
   const slideCount = presentation?.slideIds.length ?? 0
   const slideId = presentation?.slideIds[index]
   const nextRef = useRef<HTMLButtonElement>(null)
+  // ملاحظات المتحدث مخفية افتراضياً (قد تُعرض الشاشة على جمهور)؛ مفتاح S يبدّلها
+  const [notesVisible, setNotesVisible] = useState(false)
   const savedViewport = useRef<Viewport | null>(null)
 
   // البداية: نحفظ العرض الحالي ونضع التركيز على «التالي»؛ النهاية: نستعيد العرض ونعيد التركيز إلى اللوحة
@@ -79,6 +111,7 @@ export function PresentationMode() {
       else if (PREVIOUS_KEYS.has(event.key)) move(-1)
       else if (event.key === 'Home') move('first')
       else if (event.key === 'End') move('last')
+      else if (event.key === 's' || event.key === 'S') setNotesVisible((visible) => !visible)
       else handled = false
       if (handled) event.preventDefault()
       event.stopPropagation()
@@ -89,13 +122,19 @@ export function PresentationMode() {
 
   if (!presentation || !slideId) return null
   const group = api.getState().nodes.find((node) => node.id === slideId)
-  const title = group ? slideTitle(group, index) : `Slide ${index + 1}`
+  const title = group ? slideTitle(group, index) : t('Slide {index}', { index: index + 1 })
   const step = (by: SlideStep) => api.getState().setSlideIndex(stepSlide(index, slideCount, by))
+  const notes = group?.type === 'group' ? (group.data.notes ?? '').trim() : ''
 
   return (
-    <Panel position="bottom-center" className="mb-[calc(1.25rem+var(--safe-bottom))]!">
-      <section aria-label="Presentation controls" className="flex items-center gap-1 rounded-full border border-line bg-raised p-1 shadow-pop">
-        <IconButton label="Previous slide (←)" onClick={() => step(-1)} disabled={index === 0} className="size-10">
+    <Panel position="bottom-center" className="mb-[calc(1.25rem+var(--safe-bottom))]! flex flex-col items-center gap-2">
+      {notesVisible && (
+        <section aria-label={t('Speaker notes')} className="max-h-[30dvh] w-[min(42rem,92vw)] overflow-auto rounded-2xl border border-line bg-raised px-4 py-3 text-sm shadow-pop">
+          {notes === '' ? <p className="text-muted">{t('No notes for this slide.')}</p> : <p dir="auto" className="whitespace-pre-wrap">{notes}</p>}
+        </section>
+      )}
+      <section aria-label={t('Presentation controls')} className="flex items-center gap-1 rounded-full border border-line bg-raised p-1 shadow-pop">
+        <IconButton label={t('Previous slide (←)')} onClick={() => step(-1)} disabled={index === 0} className="size-10">
           <ChevronLeft className="size-5" aria-hidden="true" />
         </IconButton>
         <p className="min-w-28 max-w-[50vw] px-2 text-center text-sm" dir="auto">
@@ -107,20 +146,24 @@ export function PresentationMode() {
         <button
           ref={nextRef}
           type="button"
-          aria-label="Next slide (→)"
-          title="Next slide (→)"
+          aria-label={t('Next slide (→)')}
+          title={t('Next slide (→)')}
           onClick={() => step(1)}
           disabled={index === slideCount - 1}
           className="grid size-10 place-items-center rounded-full text-ink transition-colors hover:bg-surface disabled:opacity-40"
         >
           <ChevronRight className="size-5" aria-hidden="true" />
         </button>
-        <IconButton label="Exit presentation (Esc)" onClick={() => api.getState().endPresentation()} className="size-10">
+        <Stopwatch />
+        <IconButton label={notesVisible ? t('Hide speaker notes (S)') : t('Show speaker notes (S)')} onClick={() => setNotesVisible((visible) => !visible)} aria-pressed={notesVisible} className="size-10">
+          <StickyNote className="size-5" aria-hidden="true" />
+        </IconButton>
+        <IconButton label={t('Exit presentation (Esc)')} onClick={() => api.getState().endPresentation()} className="size-10">
           <X className="size-5" aria-hidden="true" />
         </IconButton>
       </section>
       <p role="status" aria-live="polite" className="sr-only">
-        Slide {index + 1} of {slideCount}: {title}
+        {t('Slide {index} of {count}: {title}', { index: index + 1, count: slideCount, title })}
       </p>
     </Panel>
   )

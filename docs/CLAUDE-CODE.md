@@ -10,7 +10,8 @@ CLAUDE.md          Short project guide, loaded automatically
   settings.json    Shared permissions (git always asks) and hook wiring
   rules/           Conventions by area: architecture, TypeScript and React, state and
                    persistence, canvas and nodes, styling, security, testing,
-                   accessibility and motion, performance, documentation and delivery
+                   accessibility and motion, performance, interface text (i18n), documentation
+                   and delivery
   agents/          frontend-engineer, architecture-reviewer, security-reviewer,
                    test-engineer, accessibility-reviewer
   hooks/           Node scripts that block destructive commands, protect generated files,

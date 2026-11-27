@@ -12,7 +12,7 @@ afterEach(async () => {
 })
 
 const setup = async (overrides: Partial<Parameters<typeof FindBarView>[0]> = {}) => {
-  const handlers = { onQueryChange: vi.fn(), onNext: vi.fn(), onPrevious: vi.fn(), onClose: vi.fn() }
+  const handlers = { onQueryChange: vi.fn(), onSave: vi.fn(), onNext: vi.fn(), onPrevious: vi.fn(), onClose: vi.fn() }
   rendered = await renderNode(<FindBarView query="export" position={2} total={5} inputRef={createRef<HTMLInputElement>()} {...handlers} {...overrides} />)
   const input = rendered.container.querySelector('input') as HTMLInputElement
   return { ...handlers, input, container: rendered.container }
@@ -26,6 +26,15 @@ const press = async (input: HTMLInputElement, key: string, shiftKey = false) => 
 const buttonByLabel = (root: HTMLElement, text: string) => [...root.querySelectorAll('button')].find((b) => b.getAttribute('aria-label')?.startsWith(text)) ?? null
 
 describe('FindBarView', () => {
+  it('saves the current search from its button, which is disabled for an empty query', async () => {
+    const { onSave, container } = await setup()
+    await click(buttonByLabel(container, 'Save this search')!)
+    expect(onSave).toHaveBeenCalledTimes(1)
+    await rendered?.unmount()
+    const empty = await setup({ query: '', position: 0, total: 0 })
+    expect(buttonByLabel(empty.container, 'Save this search')?.disabled).toBe(true)
+  })
+
   it('announces the position in the results', async () => {
     const { container } = await setup()
     expect(container.querySelector('[role="status"]')?.textContent).toBe('2 of 5')

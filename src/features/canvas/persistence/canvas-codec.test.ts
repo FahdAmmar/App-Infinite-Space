@@ -46,7 +46,7 @@ describe('serializeCanvas / deserializeCanvas round trip', () => {
 
   it('produces JSON-safe output', () => {
     const json = JSON.stringify(serializeCanvas([createStickyNote({ x: 0, y: 0 }, 1)], [], viewport))
-    expect(JSON.parse(json).schemaVersion).toBe(2)
+    expect(JSON.parse(json).schemaVersion).toBe(4)
   })
 })
 

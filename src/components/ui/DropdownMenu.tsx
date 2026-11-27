@@ -107,7 +107,7 @@ export function DropdownMenu({ label, items, className }: DropdownMenuProps) {
           role="menu"
           aria-label={label}
           onKeyDown={handleMenuKeyDown}
-          className="absolute right-0 top-full z-30 mt-1.5 min-w-52 origin-top-right animate-pop-in rounded-2xl border border-line bg-raised p-1.5 shadow-pop"
+          className="absolute end-0 top-full z-30 mt-1.5 min-w-52 origin-top-right animate-pop-in rounded-2xl border border-line bg-raised p-1.5 shadow-pop"
         >
           {items.map((item) => (
             <button
@@ -120,7 +120,7 @@ export function DropdownMenu({ label, items, className }: DropdownMenuProps) {
                 item.onSelect()
               }}
               className={cn(
-                'flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-sm transition-colors hover:bg-surface focus-visible:bg-surface',
+                'flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-start text-sm transition-colors hover:bg-surface focus-visible:bg-surface',
                 item.tone === 'danger' ? 'text-danger' : 'text-ink',
               )}
             >

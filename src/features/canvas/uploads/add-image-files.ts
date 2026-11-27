@@ -8,6 +8,7 @@ import type { ImageCard } from '../types/nodes'
 import { compressImage, type CompressedImage } from './image-compress'
 import { readImageDimensions, type ImageDimensions } from './image-decode'
 import { fitImageWidth, validatePixelCount, validateImageFile } from './image-validation'
+import { t } from '@/i18n'
 
 /** إزاحة تراكب الصور المتعددة كي لا تتطابق تماماً */
 const CASCADE_OFFSET = 28
@@ -83,7 +84,7 @@ export async function addImageFiles(
   const nodes: ImageCard[] = []
   const accepted = files.slice(0, MAX_FILES_PER_DROP)
   if (files.length > accepted.length) {
-    errors.push(`Only the first ${MAX_FILES_PER_DROP} files were added.`)
+    errors.push(t('Only the first {max} files were added.', { max: MAX_FILES_PER_DROP }))
   }
 
   for (const file of accepted) {

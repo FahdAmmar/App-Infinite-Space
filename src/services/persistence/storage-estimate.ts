@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 /**
  * قياس مساحة التخزين المتاحة وطلب «التخزين الدائم». المتصفح هو من يقرر الحصة والمنح،
  * لذلك كل الدوال تقبل كائن StorageManager بديلاً (للاختبار) وتتعامل مع غيابه دون أخطاء.
@@ -74,10 +75,10 @@ export async function requestPersistentStorage(manager: StorageManagerLike | und
 export function describeStorageWarning(level: UsageLevel, ratio: number): string | null {
   const percent = Math.round(ratio * 100)
   if (level === 'critical') {
-    return `Browser storage is ${percent}% full, so new changes may fail to save. Export the workspaces you want to keep, then delete ones you no longer need.`
+    return t('Browser storage is {percent}% full, so new changes may fail to save. Export the workspaces you want to keep, then delete ones you no longer need.', { percent })
   }
   if (level === 'warning') {
-    return `Browser storage is ${percent}% full. Consider exporting workspaces you want to keep (⋯ menu → Export).`
+    return t('Browser storage is {percent}% full. Consider exporting workspaces you want to keep (⋯ menu → Export).', { percent })
   }
   return null
 }

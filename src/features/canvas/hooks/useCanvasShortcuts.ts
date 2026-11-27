@@ -12,6 +12,46 @@ import type { CanvasCommands } from './useCanvasCommands'
 export function useCanvasShortcuts(commands: CanvasCommands): void {
   const store = useCanvasStoreApi()
 
+  // Alt+Enter (فرعية) وAlt+Shift+Enter (شقيقة): تعمل أيضاً أثناء كتابة نص بطاقة، لذلك لها مستمع مستقل
+  // يسبق مستمع الاختصارات العام (الذي يتجاهل الكتابة). مفتاح Alt لا يتعارض مع Ctrl/⌘+Enter (إنهاء التحرير).
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || !event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return
+      if (document.querySelector('dialog[open], [role="menu"]')) return
+      const state = store.getState()
+      const editing = state.editingNodeId
+      if (editing === null && isTypingTarget(event.target)) return // حقل آخر (بحث، خصائص): لا نتدخل
+      const selected = state.nodes.filter((node) => node.selected)
+      const anchorId = editing ?? (selected.length === 1 ? (selected[0]?.id ?? null) : null)
+      if (anchorId === null) return
+      event.preventDefault()
+      event.stopPropagation()
+      // إزالة التركيز تُنهي التحرير وتحفظ النص الجاري في المخزن قبل أن نضيف البطاقة
+      if (editing !== null && document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      commands.addByKeyboard(event.shiftKey ? 'sibling' : 'child', anchorId)
+    }
+    window.addEventListener('keydown', handleKeyDown, true)
+    return () => window.removeEventListener('keydown', handleKeyDown, true)
+  }, [commands, store])
+
+  // Alt+← / Alt+→: رجوع وتقدّم بين أماكن القفز. نمنع المتصفح (هما «رجوع» الصفحة عنده) فقط حين نتصرف نحن،
+  // أي خارج الكتابة والتحرير والحوارات؛ وإن لم يكن هناك مكان نُرجع إليه نترك المفتاح للمتصفح.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      if (isTypingTarget(event.target) || document.querySelector('dialog[open], [role="menu"]')) return
+      if (store.getState().editingNodeId !== null) return
+      // في الواجهة العربية (اتجاه rtl) السهم الأيسر هو «تقدّم»، كما في المتصفح
+      const rtl = document.documentElement.dir === 'rtl'
+      const wantsBack = (event.key === 'ArrowLeft') !== rtl
+      const moved = wantsBack ? commands.goBack() : commands.goForward()
+      if (moved) event.preventDefault()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [commands, store])
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return

@@ -7,6 +7,7 @@ import { useImageUrl } from '../../hooks/useImageUrl'
 import type { ImageCard } from '../../types/nodes'
 import { NodeFrame } from './NodeFrame'
 import { TagChips } from './TagChips'
+import { t } from '@/i18n'
 
 /**
  * بطاقة صورة. ارتفاعها لا يُخزَّن: aspect-ratio في CSS يشتقه من العرض والأبعاد الأصلية،
@@ -16,7 +17,7 @@ import { TagChips } from './TagChips'
 function ImageCardNodeImpl({ id, data, selected }: NodeProps<ImageCard>) {
   const api = useCanvasStoreApi()
   const image = useImageUrl(data.imageId)
-  const label = data.title !== '' ? data.title : 'Image'
+  const label = data.title !== '' ? data.title : t('Image')
   const hasFooter = data.description !== '' || data.tags.length > 0
   const appearance = data.appearance ?? 'card'
 
@@ -36,10 +37,10 @@ function ImageCardNodeImpl({ id, data, selected }: NodeProps<ImageCard>) {
       )}
       {image.status === 'loading' && <div aria-hidden="true" className="size-full animate-pulse bg-raised" />}
       {image.status === 'missing' && (
-        <div role="img" aria-label="Image unavailable" className="grid size-full place-items-center p-3 text-center text-xs text-muted">
+        <div role="img" aria-label={t('Image unavailable')} className="grid size-full place-items-center p-3 text-center text-xs text-muted">
           <span>
             <ImageOff className="mx-auto mb-1.5 size-5" aria-hidden="true" />
-            Image unavailable. Select it and use Replace image.
+            {t('Image unavailable. Select it and use Replace image.')}
           </span>
         </div>
       )}
@@ -49,7 +50,7 @@ function ImageCardNodeImpl({ id, data, selected }: NodeProps<ImageCard>) {
   // «ملصق»: الصورة وحدها بلا إطار ولا نص (تظهر شفافية PNG كما هي، مع ظل يتبع حدود الصورة)
   if (appearance === 'frameless') {
     return (
-      <NodeFrame id={id} type="image" selected={selected} status={data.status ?? 'none'} locked={data.locked === true}>
+      <NodeFrame id={id} type="image" selected={selected} status={data.status ?? 'none'} dueDate={data.dueDate} locked={data.locked === true}>
         <div
           onDoubleClick={openPreview}
           style={{ aspectRatio: `${data.naturalWidth} / ${data.naturalHeight}` }}
@@ -64,7 +65,7 @@ function ImageCardNodeImpl({ id, data, selected }: NodeProps<ImageCard>) {
   // «غلاف»: الصورة تملأ البطاقة والعنوان والوصف فوقها على تدرج داكن يضمن قراءة النص
   if (appearance === 'cover') {
     return (
-      <NodeFrame id={id} type="image" selected={selected} status={data.status ?? 'none'} locked={data.locked === true}>
+      <NodeFrame id={id} type="image" selected={selected} status={data.status ?? 'none'} dueDate={data.dueDate} locked={data.locked === true}>
         <div
           onDoubleClick={openPreview}
           style={{ aspectRatio: `${data.naturalWidth} / ${data.naturalHeight}` }}
@@ -91,7 +92,7 @@ function ImageCardNodeImpl({ id, data, selected }: NodeProps<ImageCard>) {
   }
 
   return (
-    <NodeFrame id={id} type="image" selected={selected} status={data.status ?? 'none'} locked={data.locked === true}>
+    <NodeFrame id={id} type="image" selected={selected} status={data.status ?? 'none'} dueDate={data.dueDate} locked={data.locked === true}>
       <div
         onDoubleClick={openPreview}
         className={cn('card-node flex w-full flex-col overflow-hidden text-ink', selected && 'card-node-selected')}
@@ -104,8 +105,8 @@ function ImageCardNodeImpl({ id, data, selected }: NodeProps<ImageCard>) {
           <button
             type="button"
             data-compact
-            aria-label="Open larger preview"
-            title="Open larger preview"
+            aria-label={t('Open larger preview')}
+            title={t('Open larger preview')}
             onClick={openPreview}
             className="nodrag nopan grid size-6 shrink-0 place-items-center rounded-md transition-colors hover:bg-raised hover:text-ink"
           >

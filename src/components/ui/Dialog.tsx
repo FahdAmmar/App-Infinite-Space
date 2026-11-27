@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type MouseEvent, type ReactNode, type Keyboar
 import { X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { IconButton } from './Button'
+import { t } from '@/i18n'
 
 interface DialogProps {
   open: boolean
@@ -103,7 +104,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', childre
                 </p>
               )}
             </div>
-            <IconButton label="Close dialog" onClick={onClose} className="-mr-2 -mt-1 shrink-0">
+            <IconButton label={t('Close dialog')} onClick={onClose} className="-me-2 -mt-1 shrink-0">
               <X className="size-5" aria-hidden="true" />
             </IconButton>
           </header>

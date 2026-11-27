@@ -24,6 +24,11 @@
   --c-muted: #8f8f99;
   --c-accent: #a78bfa;
   --c-accent-ink: #120d2b;
+  /* خريطة البطاقات: لمعان وإشباع ثابتان لكل سمة، والصبغة تُحسب من ترتيب المساحة (oklch يحفظ التباين مع تغيّر الصبغة) */
+  --graph-l: 0.74;
+  --graph-c: 0.15;
+  /* كثافة خط رابط [[…]]: الفاتح يحتاج كثافة أعلى ليبلغ تبايناً مقبولاً (نحو 4:1) فوق الخلفية الفاتحة */
+  --link-line-opacity: 0.6;
   --c-primary: #fcfcfc;
   --c-primary-ink: #0a0a0b;
   --c-danger: #ff7a8a;
@@ -86,6 +91,9 @@
   --c-muted: #5f5f69;
   --c-accent: #6a43f0;
   --c-accent-ink: #ffffff;
+  --graph-l: 0.52;
+  --graph-c: 0.17;
+  --link-line-opacity: 0.9;
   --c-primary: #111113;
   --c-primary-ink: #ffffff;
   --c-danger: #c2273d;
@@ -185,9 +193,11 @@
   --shadow-card-hover: var(--sh-card-hover);
   --shadow-pop: var(--sh-pop);
 
-  --font-display: 'Syne Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Cairo ثانياً في المجموعتين: خطا Syne وPlex بلا حروف عربية، فيأخذ المتصفح الحروف العربية من Cairo حرفاً بحرف.
+     وهو لا يُعرَّف إلا عند تحميل ملف خطه (واجهة العربية فقط)، فلا أثر له في الإنجليزية. */
+  --font-display: 'Syne Variable', 'Cairo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans', 'Cairo Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Cairo Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 @theme {
@@ -226,6 +236,11 @@
 
   body {
     min-height: 100dvh;
+  }
+
+  /* تباعد الحروف يقطع اتصال الحروف العربية فيُفسد الكلمة: يُلغى في العربية مهما كان صنف tracking-* */
+  html[lang='ar'] * {
+    letter-spacing: normal;
   }
 
   button:not(:disabled),
@@ -419,7 +434,7 @@
 .skip-link {
   position: absolute;
   top: 12px;
-  left: 12px;
+  inset-inline-start: 12px;
   z-index: 50;
   padding: 10px 18px;
   border-radius: 999px;
@@ -431,4 +446,44 @@
 }
 .skip-link:focus {
   transform: none;
+}
+
+
+/* طباعة لوحات المحرر (نظرة المشروع، المخطط، الخط الزمني): printElement تلحق نسخة نظيفة بالـ body وهنا نُظهرها وحدها.
+   على الشاشة تبقى النسخة مخفية دائماً. */
+#print-root {
+  display: none;
+}
+@media print {
+  body.is-printing > :not(#print-root) {
+    display: none !important;
+  }
+  body.is-printing #print-root {
+    display: block !important;
+    padding: 12mm;
+    color: #000;
+    background: #fff;
+  }
+  #print-root h1 {
+    margin: 0 0 6mm;
+    font-size: 18pt;
+  }
+  #print-root * {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    flex-wrap: wrap !important;
+    color: #000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+  }
+  #print-root section {
+    break-inside: avoid;
+  }
+  #print-root button,
+  #print-root input {
+    display: none !important;
+  }
 }

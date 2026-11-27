@@ -1,4 +1,5 @@
 import { IMAGE_LIMITS } from '../utils/constants'
+import { t } from '@/i18n'
 
 export type FileCheck = { ok: true } | { ok: false; message: string }
 
@@ -18,22 +19,22 @@ function formatMegabytes(bytes: number): string {
  */
 export function validateImageFile(file: Pick<File, 'name' | 'type' | 'size'>): FileCheck {
   if (!ACCEPTED.includes(file.type)) {
-    return { ok: false, message: `"${file.name}" is not a supported image. Use PNG, JPEG, WebP, GIF, or AVIF.` }
+    return { ok: false, message: t('"{name}" is not a supported image. Use PNG, JPEG, WebP, GIF, or AVIF.', { name: file.name }) }
   }
-  if (file.size === 0) return { ok: false, message: `"${file.name}" is empty.` }
+  if (file.size === 0) return { ok: false, message: t('"{name}" is empty.', { name: file.name }) }
   if (file.size > IMAGE_LIMITS.maxBytes) {
     return {
       ok: false,
-      message: `"${file.name}" is ${formatMegabytes(file.size)}. The limit is ${formatMegabytes(IMAGE_LIMITS.maxBytes)}.`,
+      message: t('"{name}" is {size}. The limit is {limit}.', { name: file.name, size: formatMegabytes(file.size), limit: formatMegabytes(IMAGE_LIMITS.maxBytes) }),
     }
   }
   return { ok: true }
 }
 
 export function validatePixelCount(name: string, width: number, height: number): FileCheck {
-  if (width < 1 || height < 1) return { ok: false, message: `"${name}" has no visible pixels.` }
+  if (width < 1 || height < 1) return { ok: false, message: t('"{name}" has no visible pixels.', { name }) }
   if (width * height > IMAGE_LIMITS.maxPixels) {
-    return { ok: false, message: `"${name}" is too large (${width}×${height} px). Resize it and try again.` }
+    return { ok: false, message: t('"{name}" is too large ({width}×{height} px). Resize it and try again.', { name, width, height }) }
   }
   return { ok: true }
 }

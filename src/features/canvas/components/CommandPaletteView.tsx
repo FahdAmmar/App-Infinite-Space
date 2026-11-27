@@ -3,6 +3,7 @@ import { Search } from 'lucide-react'
 import { Dialog } from '@/components/ui/Dialog'
 import { cn } from '@/lib/cn'
 import { filterCommands } from '../utils/command-search'
+import { t } from '@/i18n'
 
 export interface PaletteItem {
   id: string
@@ -18,13 +19,22 @@ export interface PaletteItem {
 /** أقصى عدد صفوف مرسومة: قوائم المساحات الطويلة لا تثقل الرسم، والمستخدم يضيّق بالكتابة. */
 const MAX_ROWS = 50
 
-function PaletteBody({ items, onRun }: { items: readonly PaletteItem[]; onRun: (item: PaletteItem) => void }) {
+function PaletteBody({
+  items,
+  onRun,
+  extraItems,
+}: {
+  items: readonly PaletteItem[]
+  onRun: (item: PaletteItem) => void
+  extraItems?: (query: string) => readonly PaletteItem[]
+}) {
   const listId = useId()
   const listRef = useRef<HTMLUListElement>(null)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
 
-  const results = useMemo(() => filterCommands(items, query).slice(0, MAX_ROWS), [items, query])
+  // صفوف تولّدها العبارة نفسها (مثل «الجمعة» ← ضبط الموعد) تسبق الأوامر المطابقة
+  const results = useMemo(() => [...(extraItems && query.trim() !== '' ? extraItems(query) : []), ...filterCommands(items, query)].slice(0, MAX_ROWS), [items, query, extraItems])
   const current = results.length === 0 ? -1 : Math.min(active, results.length - 1)
   const optionId = (index: number) => `${listId}-${index}`
 
@@ -55,7 +65,7 @@ function PaletteBody({ items, onRun }: { items: readonly PaletteItem[]; onRun: (
           data-autofocus
           type="text"
           role="combobox"
-          aria-label="Search commands"
+          aria-label={t('Search commands')}
           aria-expanded="true"
           aria-controls={listId}
           aria-autocomplete="list"
@@ -66,14 +76,14 @@ function PaletteBody({ items, onRun }: { items: readonly PaletteItem[]; onRun: (
             setActive(0)
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Type a command or a workspace name"
+          placeholder={t('Type a command or a workspace name')}
           dir="auto"
           autoComplete="off"
           spellCheck={false}
           className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
         />
       </div>
-      <ul ref={listRef} id={listId} role="listbox" aria-label="Commands" className="mt-3 max-h-[min(50dvh,22rem)] space-y-0.5 overflow-y-auto">
+      <ul ref={listRef} id={listId} role="listbox" aria-label={t('Commands')} className="mt-3 max-h-[min(50dvh,22rem)] space-y-0.5 overflow-y-auto">
         {results.map((item, index) => (
           <li
             key={item.id}
@@ -99,7 +109,7 @@ function PaletteBody({ items, onRun }: { items: readonly PaletteItem[]; onRun: (
         ))}
       </ul>
       <p role="status" aria-live="polite" className={cn('px-3 pt-2 text-sm text-muted', results.length > 0 && 'sr-only')}>
-        {results.length === 0 ? 'No matching commands' : `${results.length} commands`}
+        {results.length === 0 ? t('No matching commands') : t('{count} commands', { count: results.length })}
       </p>
     </div>
   )
@@ -109,17 +119,19 @@ function PaletteBody({ items, onRun }: { items: readonly PaletteItem[]; onRun: (
 export function CommandPaletteView({
   open,
   items,
+  extraItems,
   onClose,
   onRun,
 }: {
   open: boolean
   items: readonly PaletteItem[]
+  extraItems?: (query: string) => readonly PaletteItem[]
   onClose: () => void
   onRun: (item: PaletteItem) => void
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title="Command palette" description="Run an action, or jump to a workspace.">
-      <PaletteBody items={items} onRun={onRun} />
+    <Dialog open={open} onClose={onClose} title={t('Command palette')} description={t('Run an action, or jump to a workspace.')}>
+      <PaletteBody items={items} onRun={onRun} extraItems={extraItems} />
     </Dialog>
   )
 }

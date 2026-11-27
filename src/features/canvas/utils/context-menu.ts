@@ -1,4 +1,5 @@
 import type { CanvasNode } from '../types/nodes'
+import { t } from '@/i18n'
 
 /** ما نُقر عليه بزر الفأرة الأيمن (أو بالضغط المطوّل على اللمس). */
 export type MenuTarget = { kind: 'pane' } | { kind: 'node'; id: string } | { kind: 'edge'; id: string }
@@ -7,6 +8,9 @@ export type MenuActionId =
   | 'add-sticky'
   | 'add-text'
   | 'add-link'
+  | 'add-checklist'
+  | 'add-shape'
+  | 'add-video'
   | 'add-group'
   | 'add-image'
   | 'paste'
@@ -16,6 +20,7 @@ export type MenuActionId =
   | 'duplicate'
   | 'copy'
   | 'cut'
+  | 'move'
   | 'connect'
   | 'focus'
   | 'focus-clear'
@@ -69,23 +74,26 @@ function tidy(entries: readonly (MenuEntry | false)[]): MenuEntry[] {
 export function buildContextMenu(target: MenuTarget, context: MenuContext): MenuEntry[] {
   if (target.kind === 'edge') {
     return [
-      { id: 'edit-edge', label: 'Edit connection…' },
+      { id: 'edit-edge', label: t('Edit connection…') },
       'separator',
-      { id: 'delete-edge', label: 'Delete connection', hint: 'Del', danger: true },
+      { id: 'delete-edge', label: t('Delete connection'), hint: 'Del', danger: true },
     ]
   }
 
   if (target.kind === 'pane') {
     return [
-      { id: 'add-sticky', label: 'Add sticky note here', hint: 'N' },
-      { id: 'add-text', label: 'Add text card here', hint: 'T' },
-      { id: 'add-link', label: 'Add link card here', hint: 'L' },
-      { id: 'add-group', label: 'Add group here', hint: 'G' },
-      { id: 'add-image', label: 'Add image…', hint: 'I' },
+      { id: 'add-sticky', label: t('Add sticky note here'), hint: 'N' },
+      { id: 'add-text', label: t('Add text card here'), hint: 'T' },
+      { id: 'add-link', label: t('Add link card here'), hint: 'L' },
+      { id: 'add-checklist', label: t('Add checklist here'), hint: 'K' },
+      { id: 'add-shape', label: t('Add shape here'), hint: 'S' },
+      { id: 'add-video', label: t('Add YouTube video here'), hint: 'Y' },
+      { id: 'add-group', label: t('Add group here'), hint: 'G' },
+      { id: 'add-image', label: t('Add image…'), hint: 'I' },
       'separator',
-      { id: 'paste', label: 'Paste', hint: 'Ctrl/⌘ V', disabled: !context.hasClipboard },
-      { id: 'select-all', label: 'Select all', hint: 'Ctrl/⌘ A', disabled: context.nodes.length === 0 },
-      { id: 'fit', label: 'Fit all content', hint: '⇧ 1', disabled: context.nodes.length === 0 },
+      { id: 'paste', label: t('Paste'), hint: 'Ctrl/⌘ V', disabled: !context.hasClipboard },
+      { id: 'select-all', label: t('Select all'), hint: 'Ctrl/⌘ A', disabled: context.nodes.length === 0 },
+      { id: 'fit', label: t('Fit all content'), hint: '⇧ 1', disabled: context.nodes.length === 0 },
     ]
   }
 
@@ -95,18 +103,19 @@ export function buildContextMenu(target: MenuTarget, context: MenuContext): Menu
   const focused = isCard && context.focusId === only.id
 
   return tidy([
-    only !== undefined && only.type !== 'image' && { id: 'edit', label: 'Edit text', hint: 'F2' },
-    { id: 'duplicate', label: 'Duplicate', hint: 'Ctrl/⌘ D' },
-    { id: 'copy', label: 'Copy', hint: 'Ctrl/⌘ C' },
-    { id: 'cut', label: 'Cut', hint: 'Ctrl/⌘ X' },
+    only !== undefined && only.type !== 'image' && { id: 'edit', label: t('Edit text'), hint: 'F2' },
+    { id: 'duplicate', label: t('Duplicate'), hint: 'Ctrl/⌘ D' },
+    { id: 'copy', label: t('Copy'), hint: 'Ctrl/⌘ C' },
+    { id: 'cut', label: t('Cut'), hint: 'Ctrl/⌘ X' },
+    { id: 'move', label: t('Move to workspace…') },
     'separator',
-    isCard && { id: 'connect', label: 'Connect to…', hint: 'C' },
-    isCard && (focused ? { id: 'focus-clear', label: 'Clear focus', hint: 'F' } : { id: 'focus', label: 'Focus on this branch', hint: 'F' }),
-    { id: 'front', label: 'Bring to front', hint: ']' },
-    { id: 'back', label: 'Send to back', hint: '[' },
-    isCard && { id: 'copy-link', label: 'Copy link to card' },
+    isCard && { id: 'connect', label: t('Connect to…'), hint: 'C' },
+    isCard && (focused ? { id: 'focus-clear', label: t('Clear focus'), hint: 'F' } : { id: 'focus', label: t('Focus on this branch'), hint: 'F' }),
+    { id: 'front', label: t('Bring to front'), hint: ']' },
+    { id: 'back', label: t('Send to back'), hint: '[' },
+    isCard && { id: 'copy-link', label: t('Copy link to card') },
     'separator',
-    { id: 'delete', label: subjects.length > 1 ? `Delete ${subjects.length} items` : 'Delete', hint: 'Del', danger: true },
+    { id: 'delete', label: subjects.length > 1 ? t('Delete {count} items', { count: subjects.length }) : t('Delete'), hint: 'Del', danger: true },
   ])
 }
 

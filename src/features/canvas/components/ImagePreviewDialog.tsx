@@ -2,6 +2,7 @@ import { Dialog } from '@/components/ui/Dialog'
 import { useCanvasStore, useCanvasStoreApi } from '@/stores/canvas-store-context'
 import { useImageUrl } from '../hooks/useImageUrl'
 import type { ImageCard } from '../types/nodes'
+import { t } from '@/i18n'
 
 function PreviewBody({ node }: { node: ImageCard }) {
   const image = useImageUrl(node.data.imageId)
@@ -17,7 +18,7 @@ function PreviewBody({ node }: { node: ImageCard }) {
           />
         )}
         {image.status === 'loading' && <div aria-hidden="true" className="h-64 w-full animate-pulse bg-raised" />}
-        {image.status === 'missing' && <p className="p-10 text-sm text-muted">This image is no longer stored in this browser.</p>}
+        {image.status === 'missing' && <p className="p-10 text-sm text-muted">{t('This image is no longer stored in this browser.')}</p>}
       </div>
       {description !== '' && (
         <p dir="auto" className="text-sm leading-relaxed text-muted">
@@ -41,7 +42,7 @@ export function ImagePreviewDialog() {
     <Dialog
       open={image !== undefined}
       onClose={() => api.getState().setPreviewNode(null)}
-      title={image ? (image.data.title !== '' ? image.data.title : 'Image preview') : 'Image preview'}
+      title={image ? (image.data.title !== '' ? image.data.title : t('Image preview')) : t('Image preview')}
       size="lg"
     >
       {image && <PreviewBody node={image} />}

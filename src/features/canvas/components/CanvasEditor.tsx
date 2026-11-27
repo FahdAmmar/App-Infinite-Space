@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent } from 'react'
 import {
   Background,
   BackgroundVariant,
@@ -16,6 +16,9 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import '../styles/canvas.css'
+import { LazyOnOpen } from '@/components/ui/LazyOnOpen'
+import { FindBar } from './FindBar'
+import { ImagePreviewDialog } from './ImagePreviewDialog'
 import { useUiStore } from '@/stores/ui-store'
 import { selectSelectedCount } from '@/stores/canvas-selectors'
 import { useCanvasStore, useCanvasStoreApi } from '@/stores/canvas-store-context'
@@ -23,6 +26,7 @@ import { useCanvasCommands } from '../hooks/useCanvasCommands'
 import { useCardLink } from '../hooks/useCardLink'
 import { useLongPress } from '../hooks/useLongPress'
 import { useCanvasShortcuts } from '../hooks/useCanvasShortcuts'
+import { useAlignmentGuides } from '../hooks/useAlignmentGuides'
 import { useImagePaste } from '../hooks/useImagePaste'
 import type { CanvasEdge } from '../types/edges'
 import type { CanvasNode } from '../types/nodes'
@@ -30,28 +34,37 @@ import { STICKY_COLORS, ZOOM_LIMITS } from '../utils/constants'
 import { isIntentionalDrag } from '../utils/connected-card'
 import { resolveFocus, viewDimming } from '../utils/focus-branch'
 import { dimEdgesWhere, dimNodesWhere } from '../utils/tag-filter'
+import { markFindMatches } from '../utils/find-marks'
+import type { deriveLinkEdges } from '../utils/link-edges'
+import { hideCollapsedMembers, hideEdgesOfHidden } from '../utils/group-collapse'
 import { checkConnection, isHandleSide, rejectedDropReason } from '../utils/edge-utils'
 import { eventClientPoint } from '../utils/event-point'
 import { setLastPointer } from '../utils/pointer-tracker'
 import { labelScale } from '../utils/semantic-zoom'
 import type { MenuTarget } from '../utils/context-menu'
+import { AlignmentGuides } from './AlignmentGuides'
 import { CanvasContextMenu, type OpenMenu } from './CanvasContextMenu'
 import { CreationDock } from './CreationDock'
-import { EmptyCanvasHint } from './EmptyCanvasHint'
-import { FirstRunChecklist } from './FirstRunChecklist'
-import { FocusPill } from './FocusPill'
-import { FindBar } from './FindBar'
-import { ImagePreviewDialog } from './ImagePreviewDialog'
-import { OutlinePanel } from './OutlinePanel'
-import { PlacementHint } from './PlacementHint'
-import { PresentationMode } from './PresentationMode'
-import { TagFilterPill } from './TagFilterPill'
-import { PropertiesPanel } from './PropertiesPanel'
+import { loadOutlinePanel, loadPresentationMode, loadPropertiesPanel, preloadEditorPanels } from './lazy-panels'
 import { SelectionToolbar } from './SelectionToolbar'
 import { ToolPalette } from './ToolPalette'
 import { ZoomControls } from './ZoomControls'
 import { edgeTypes } from './edges/edge-types'
 import { nodeTypes } from './nodes/node-types'
+import { t } from '@/i18n'
+
+// تحميل عند الطلب (انظر موضع الاستخدام أدناه)
+// نصيحة اللوحة الفارغة لا يتوقف عليها أول رسم: تُحمَّل كسولاً (ميزانية حزمة المحرر بلا هامش)
+const EmptyCanvasHint = lazy(() => import('./EmptyCanvasHint').then((module) => ({ default: module.EmptyCanvasHint })))
+const EditorPills = lazy(() => import('./EditorPills').then((module) => ({ default: module.EditorPills })))
+const OverviewPanel = lazy(() => import('./OverviewPanel').then((module) => ({ default: module.OverviewPanel })))
+const ReviewPanel = lazy(() => import('./ReviewPanel').then((module) => ({ default: module.ReviewPanel })))
+const TimelinePanel = lazy(() => import('./TimelinePanel').then((module) => ({ default: module.TimelinePanel })))
+const HistoryPanel = lazy(() => import('./HistoryPanel').then((module) => ({ default: module.HistoryPanel })))
+// لوحة الخصائص تحمل محررات كل أنواع البطاقات (نحو ألف سطر): تُؤجَّل إلى أول تحديد وتُسخَّن عند الخمول (ميزانية حجم حزمة المحرر)
+const PropertiesPanel = lazy(loadPropertiesPanel)
+const OutlinePanel = lazy(loadOutlinePanel)
+const PresentationMode = lazy(loadPresentationMode)
 
 const minimapNodeColor = (node: CanvasNode): string => {
   if (node.type === 'sticky') return STICKY_COLORS[node.data.color].bg
@@ -71,13 +84,13 @@ function hasFiles(event: DragEvent): boolean {
  */
 const ARIA_LABELS = {
   'node.a11yDescription.default':
-    'Press Enter or Space to select this card. With a card selected, use the arrow keys to move it, Delete to remove it, F2 to edit its text, and C to connect it to another card.',
-  'node.a11yDescription.keyboardDisabled': 'Press Enter or Space to select this card.',
+    t('Press Enter or Space to select this card. With a card selected, use the arrow keys to move it, Delete to remove it, F2 to edit its text, and C to connect it to another card.'),
+  'node.a11yDescription.keyboardDisabled': t('Press Enter or Space to select this card.'),
   'node.a11yDescription.ariaLiveMessage': ({ direction, x, y }: { direction: string; x: number; y: number }) =>
-    `Card moved ${direction}. New position: ${Math.round(x)}, ${Math.round(y)}.`,
-  'edge.a11yDescription.default': 'Press Enter or Space to select this connection. Press Delete to remove it.',
-  'controls.ariaLabel': 'Canvas controls',
-  'minimap.ariaLabel': 'Canvas minimap',
+    t('Card moved {direction}. New position: {x}, {y}.', { direction, x: Math.round(x), y: Math.round(y) }),
+  'edge.a11yDescription.default': t('Press Enter or Space to select this connection. Press Delete to remove it.'),
+  'controls.ariaLabel': t('Canvas controls'),
+  'minimap.ariaLabel': t('Canvas minimap'),
 } as const
 
 const SNAP_GRID: [number, number] = [20, 20]
@@ -102,18 +115,51 @@ export function CanvasEditor() {
   useCanvasShortcuts(commands)
   useImagePaste(commands)
   useCardLink(commands)
+  useEffect(() => preloadEditorPanels(), [])
+  // لوحة الخصائص أول ما يحتاجه من يحدد بطاقة؛ حزمتها صغيرة، فنطلبها فور فتح المحرر لا عند الخمول كي لا تتأخر عند أول تحديد
+  useEffect(() => {
+    void loadPropertiesPanel().catch(() => undefined)
+  }, [])
 
   const nodes = useCanvasStore((state) => state.nodes)
   const edges = useCanvasStore((state) => state.edges)
   const tagFilter = useCanvasStore((state) => state.tagFilter)
+  const overviewOpen = useCanvasStore((state) => state.overviewOpen)
+  const reviewOpen = useCanvasStore((state) => state.reviewOpen)
+  const timelineOpen = useCanvasStore((state) => state.timelineOpen)
+  const historyOpen = useCanvasStore((state) => state.historyOpen)
+  const outlineOpen = useCanvasStore((state) => state.outlineOpen)
+  const hasSelection = useCanvasStore((state) => state.nodes.some((node) => node.selected) || state.edges.some((edge) => edge.selected))
   const focusId = useCanvasStore((state) => state.focusId)
   // أثناء العرض التقديمي: الواجهة المحيطة مخفية والتحرير معطّل (انظر PresentationMode)
   const presenting = useCanvasStore((state) => state.presentation !== null)
   // أثناء تصفية وسم أو التركيز على فرع نمرّر إلى React Flow نسخاً مخفّتة؛ المخزن والبيانات المحفوظة لا تتغير، وبدون أيٍّ منهما لا كلفة إضافية.
   // الفرع يُحسب فقط حين يكون التركيز فعّالاً (وبطاقته موجودة)
   const dimming = useMemo(() => viewDimming(tagFilter, resolveFocus(nodes, edges, focusId)), [nodes, edges, tagFilter, focusId])
-  const shownNodes = useMemo(() => (dimming === null ? nodes : dimNodesWhere(nodes, dimming)), [nodes, dimming])
-  const shownEdges = useMemo(() => (dimming === null ? edges : dimEdgesWhere(edges, nodes, dimming)), [edges, nodes, dimming])
+  // أعضاء المجموعات المطوية ووصلاتهم تُخفى عند الرسم فقط (group-collapse.ts): المخزن والحفظ والتراجع لا يعرفون «المخفي»
+  const findMatchIds = useCanvasStore((state) => state.findMatchIds)
+  const findMatchSet = useMemo(() => new Set(findMatchIds), [findMatchIds])
+  const shownNodes = useMemo(() => hideCollapsedMembers(markFindMatches(dimming === null ? nodes : dimNodesWhere(nodes, dimming), findMatchSet)), [nodes, dimming, findMatchSet])
+  // خطوط روابط [[…]]: اختيارية، تُشتق من النصوص وتُلحق بالوصلات قبل التعتيم والإخفاء كي تتبع تصفية الوسوم والمجموعات المطوية.
+  // لا تدخل المخزن: لا حفظ ولا تراجع ولا تصدير، وعند إيقاف الخيار لا كلفة (مصفوفة فارغة)
+  const showLinkEdges = useUiStore((state) => state.showLinkEdges)
+  // منطق الاشتقاق يُحمَّل عند أول تفعيل فقط (ميزانية حزمة المحرر ممتلئة)؛ قبل وصوله لا خطوط، وبعده يعمل كأنه مستورد ساكناً
+  const [deriveLinks, setDeriveLinks] = useState<typeof deriveLinkEdges | null>(null)
+  useEffect(() => {
+    if (!showLinkEdges || deriveLinks !== null) return
+    let cancelled = false
+    void import('../utils/link-edges').then((module) => {
+      if (!cancelled) setDeriveLinks(() => module.deriveLinkEdges)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [showLinkEdges, deriveLinks])
+  const linkEdges = useMemo(() => (showLinkEdges && !presenting && deriveLinks !== null ? deriveLinks(nodes, edges) : []), [showLinkEdges, presenting, deriveLinks, nodes, edges])
+  const shownEdges = useMemo(() => {
+    const all = linkEdges.length === 0 ? edges : [...edges, ...linkEdges]
+    return hideEdgesOfHidden(dimming === null ? all : dimEdgesWhere(all, nodes, dimming), nodes)
+  }, [edges, linkEdges, nodes, dimming])
   const tool = useCanvasStore((state) => state.tool)
   const minimapVisible = useCanvasStore((state) => state.minimapVisible)
   // تحديد متعدد: نخفي مقابض الحجم والوصل عن البطاقات المحددة (ازدحام بصري، والإجراء المقصود هو التحريك الجماعي)
@@ -127,6 +173,8 @@ export function CanvasEditor() {
   const [connecting, setConnecting] = useState(false)
   const [fileDragOver, setFileDragOver] = useState(false)
   const [menu, setMenu] = useState<OpenMenu | null>(null)
+  // نفكّك الكائن: دوال الخطّاف ثابتة الهوية، أما الكائن نفسه فيتغير مع كل تحديث للخطوط ولا نريد إعادة بناء المعالجات أثناء السحب
+  const { lines: guideLines, begin: beginGuides, move: moveGuides, finish: finishGuides } = useAlignmentGuides()
   // العرض المحفوظ يُقرأ مرة واحدة عند الفتح؛ بعدها React Flow هو صاحب العرض ونحفظ ما ينتهي إليه
   const [initialViewport] = useState(() => api.getState().viewport)
 
@@ -249,29 +297,53 @@ export function CanvasEditor() {
 
   // بعد السحب نعيد تقييم عضوية المجموعات للعقد التي حُرِّكت
   // السحب كله (وما يتبعه من تغيير العضوية) خطوة تراجع واحدة لا مئات الخطوات
-  const handleNodeDragStart = useCallback<OnNodeDrag<CanvasNode>>(() => {
-    api.getState().beginTransaction()
-  }, [api])
+  const handleNodeDragStart = useCallback<OnNodeDrag<CanvasNode>>(
+    (_event, _node, dragged) => {
+      api.getState().beginTransaction()
+      beginGuides(dragged)
+    },
+    [api, beginGuides],
+  )
+
+  const handleNodeDrag = useCallback<OnNodeDrag<CanvasNode>>(
+    (_event, _node, dragged) => {
+      moveGuides(dragged)
+    },
+    [moveGuides],
+  )
+
+  // الالتقاط بالإفلات داخل المعاملة نفسها (خطوة تراجع واحدة)؛ مع «الالتقاط للشبكة» تتولى الشبكة المحاذاة فلا نزاحمها
+  const finishDrag = useCallback(
+    (dragged: readonly CanvasNode[]) => {
+      const placements = finishGuides(dragged)
+      if (placements !== null && !useUiStore.getState().snapToGrid) api.getState().moveNodes(placements)
+      api.getState().reconcileMembership(dragged.map((node) => node.id))
+      api.getState().endTransaction()
+    },
+    [api, finishGuides],
+  )
 
   const handleNodeDragStop = useCallback<OnNodeDrag<CanvasNode>>(
-    (_event, _node, dragged) => {
-      api.getState().reconcileMembership(dragged.map((node) => node.id))
-      api.getState().endTransaction()
-    },
-    [api],
+    (_event, _node, dragged) => finishDrag(dragged),
+    [finishDrag],
   )
 
-  const handleSelectionDragStart = useCallback(() => {
-    api.getState().beginTransaction()
-  }, [api])
-
-  const handleSelectionDragStop = useCallback(
+  const handleSelectionDragStart = useCallback(
     (_event: unknown, dragged: CanvasNode[]) => {
-      api.getState().reconcileMembership(dragged.map((node) => node.id))
-      api.getState().endTransaction()
+      api.getState().beginTransaction()
+      beginGuides(dragged)
     },
-    [api],
+    [api, beginGuides],
   )
+
+  const handleSelectionDrag = useCallback(
+    (_event: unknown, dragged: CanvasNode[]) => {
+      moveGuides(dragged)
+    },
+    [moveGuides],
+  )
+
+  const handleSelectionDragStop = useCallback((_event: unknown, dragged: CanvasNode[]) => finishDrag(dragged), [finishDrag])
 
   // قائمة النقر الأيمن: تُحدَّد البطاقة المنقورة أولاً إن لم تكن ضمن التحديد، فتنطبق الأوامر على ما يراه المستخدم محدداً
   const openMenu = useCallback(
@@ -375,8 +447,10 @@ export function CanvasEditor() {
         }}
         onNodeClick={handleNodeClick}
         onNodeDragStart={handleNodeDragStart}
+        onNodeDrag={handleNodeDrag}
         onNodeDragStop={handleNodeDragStop}
         onSelectionDragStart={handleSelectionDragStart}
+        onSelectionDrag={handleSelectionDrag}
         onSelectionDragStop={handleSelectionDragStop}
         onMoveEnd={(_event, viewport) => api.getState().setViewport(viewport)}
         colorMode={theme}
@@ -410,13 +484,14 @@ export function CanvasEditor() {
         attributionPosition="bottom-left"
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1.3} />
+        <AlignmentGuides lines={guideLines} />
         {minimapVisible && !presenting && (
           <MiniMap<CanvasNode>
             pannable
             zoomable
             nodeColor={minimapNodeColor}
             nodeBorderRadius={3}
-            ariaLabel="Canvas minimap"
+            ariaLabel={t('Canvas minimap')}
             // فوق مجموعة التحكم السفلية (وأعلى منها تحت 1100px حيث ترتفع المجموعة فوق الـ dock كي لا يتقاطعا).
             // على الهاتف تبقى المجموعة في صف واحد (انظر ZoomControls)، فلا نحتاج ارتفاعاً إضافياً
             className="mb-[68px]! max-[1100px]:mb-[152px]!"
@@ -427,28 +502,43 @@ export function CanvasEditor() {
             <ToolPalette />
             <CreationDock commands={commands} />
             <ZoomControls commands={commands} />
-            <PlacementHint />
-            <TagFilterPill />
-            <FocusPill />
-            <FirstRunChecklist />
+            {/* شارات عابرة (تنسيب، وسم، تركيز، رجوع، قائمة البدء): لا يتوقف عليها أول رسم، فتُحمَّل في حزمة منفصلة بعده */}
+            <Suspense fallback={null}>
+              <EditorPills />
+            </Suspense>
             <SelectionToolbar commands={commands} />
           </>
         )}
-        <PresentationMode />
+        <LazyOnOpen open={presenting}>
+          <PresentationMode />
+        </LazyOnOpen>
       </ReactFlow>
       {!presenting && (
         <>
-          <PropertiesPanel commands={commands} />
+          <LazyOnOpen open={hasSelection}>
+            <PropertiesPanel commands={commands} />
+          </LazyOnOpen>
           <FindBar commands={commands} />
-          <OutlinePanel commands={commands} />
-          <EmptyCanvasHint commands={commands} />
+          <LazyOnOpen open={outlineOpen}>
+            <OutlinePanel commands={commands} />
+          </LazyOnOpen>
+          {/* لوحتان تُفتحان نادراً: تُحمَّلان عند أول فتح فقط، فلا تثقلان حزمة المحرر (ميزانية الحجم). تُخزَّنان مسبقاً للعمل دون اتصال. */}
+          <Suspense fallback={null}>
+            {overviewOpen && <OverviewPanel commands={commands} />}
+            {reviewOpen && <ReviewPanel commands={commands} />}
+            {timelineOpen && <TimelinePanel commands={commands} />}
+            {historyOpen && <HistoryPanel />}
+          </Suspense>
+          <Suspense fallback={null}>
+            <EmptyCanvasHint commands={commands} />
+          </Suspense>
         </>
       )}
       <ImagePreviewDialog />
       {menu !== null && <CanvasContextMenu menu={menu} commands={commands} onClose={closeMenu} />}
       {fileDragOver && (
         <div aria-hidden="true" className="drop-overlay">
-          Drop images to add them
+          {t('Drop images to add them')}
         </div>
       )}
     </div>

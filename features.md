@@ -1,200 +1,175 @@
-# Feature roadmap
+# Features
 
-Planned frontend work after the six original build phases, in priority order. A feature gets a ✅ only when it is
-implemented **and** its automated checks pass; ⬜ means not done. What the app does today is described in
-[docs/FEATURES.md](docs/FEATURES.md), and known gaps in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Every feature we have worked on or planned, in plain words, grouped by what it helps you do. ✅ means it is built **and** its
+automated checks pass; ⬜ means it is not built yet. Counts: 99 done, 17 not done. Details live in
+[docs/FEATURES.md](docs/FEATURES.md) (what the app does today), [docs/LIMITATIONS.md](docs/LIMITATIONS.md) (known gaps), and one
+file per later phase (listed at the end).
 
-## Phase 7: Reliability and data safety
+## 1. Workspaces and the dashboard
 
-The app keeps everything in one browser, so losing that browser's data is the worst failure. This phase makes data
-recoverable and moveable.
+- ✅ **Workspaces:** create, rename, recolor, duplicate, and delete separate boards (name, description, color, icon).
+- ✅ **Search and sort workspaces:** by name or description; ignores case, accents, and Arabic diacritics.
+- ✅ **Search inside all workspaces:** typing on the dashboard also lists matching cards; a hit opens the card.
+- ✅ **Blank by design:** a new workspace is always an empty canvas; there is no template picker, so you decide what to build.
+- ✅ **Real thumbnails** of each canvas on its dashboard card, with item count and last-modified time.
+- ✅ **Pinned workspaces:** pin your favorites so they are easy to reach.
+- ✅ **30-day Trash:** a deleted workspace can be restored for 30 days.
+- ✅ **Snapshots:** named restore points (newest 10 per workspace), restored from the dashboard after a safety copy.
+- ✅ **Idea map:** one picture of your workspaces and the `[[Workspace/Card]]` links between them, and a *Cards* tab that draws every card, connection, and `[[link]]` across all workspaces as a graph (phase 32).
+- ⬜ **Background and card style per workspace.**
 
-- ✅ **Error boundary and recovery screen.** A rendering error or a failed editor download shows a page with
-  *Reload* and *Back to workspaces* instead of a blank screen.
-- ✅ **Export a workspace.** One `.infinitespace.json` file with cards, connections, view, and images, from the card's
-  ⋯ menu.
-- ✅ **Import a workspace.** Adds the file as a new workspace through the same validation as saved data; a failed
-  import leaves nothing behind.
-- ✅ **Recovery copies screen.** Download, restore as a new workspace, or delete the copies kept when saved data could
-  not be read.
-- ✅ **Storage meter and protection.** Used and available space, warnings near the limit, and a request for persistent
-  storage.
-- ✅ **Two-tab conflict protection.** A tab that hears another tab save pauses its own saving and lets the user pick
-  a version.
-- ✅ **Run the Phase 7 browser flow** (`e2e/phase7_data_safety.py`) in real Chromium. It now passes 20 of 20 checks on
-  five consecutive runs. Two selectors were ambiguous and one check raced the asynchronous recovery list; both fixed.
+## 2. The canvas
 
-## Phase 8: Canvas productivity
+- ✅ **Infinite canvas:** pan, zoom, fit all, zoom to selection, minimap, Hand tool, pinch-to-zoom on touch.
+- ✅ **Sticky notes and text cards:** 8 note colors, resizable, edited in place.
+- ✅ **Select, move, resize, duplicate, delete** one or many cards, with a floating toolbar above the selection.
+- ✅ **Connections:** curved, straight, or stepped lines; solid, dashed, or dotted; arrows; colors; labels. Drag from a dot to another card, or use the Connect tool.
+- ✅ **Create while connecting:** dropping a connection on empty canvas makes a new connected card.
+- ✅ **Reattach a connection** by dragging either end to another card or side.
+- ✅ **Groups:** a titled frame; cards dropped inside move with it; group titles stay readable when zoomed far out.
+- ✅ **Tags:** up to 8 per card, shown as chips; a tag manager (rename, merge, delete) and tag suggestions while typing.
+- ✅ **Filter by tag:** click a tag and everything without it fades.
+- ✅ **Properties panel:** edit text, color, tags, size, and style of the selected card or connection.
+- ✅ **Status ring:** none, in progress, or done, shown by shape and not by color alone.
+- ✅ **Lock a card** so it cannot be moved, resized, or deleted by accident.
+- ✅ **Layers:** bring to front or send to back; groups always stay behind cards.
+- ✅ **Align and distribute** selected cards, and optional **snap to grid**.
+- ✅ **Undo and redo** (up to 100 steps; one drag or edit is one step).
+- ✅ **Size limit** of 5,000 cards and 10,000 connections per workspace, with a clear message.
+- ✅ **Guide lines** that appear while dragging so cards line up with their neighbors (the card snaps onto the line when you let go).
+- ⬜ **Level-of-detail mode:** draw very small cards simply on huge canvases (measure first).
+- ✅ **Collapse groups:** fold a group into one bar (its cards and connections hide, a badge shows how many are inside); find, outline, and links open it for you; presentations and exports show groups open.
+- ⬜ **Nest groups:** put a group inside a group (changes membership, slide order, and progress roll-ups; needs a design decision first).
+- ⬜ **Freehand pen** for sketching on the canvas.
 
-- ✅ **Copy, cut, and paste cards,** including between workspaces, keeping the connections among the copied cards.
-- ✅ **Reattach a connection** by dragging either end onto another card or another side of the same card (one undo
-  step).
-- ✅ **Align and distribute** a selection from the selection toolbar (one undo step each).
-- ✅ **Snap to grid,** an optional setting that matches the background dots.
-- ✅ **Browser flow for this phase** (`e2e/phase8_productivity.py`, 46 checks in Chromium). Running it found five real
-  defects, all fixed: a refused self-connection gave no message, refusal toasts never went away and covered the
-  selection toolbar, the zoom toolbar was 433 px wide and cut off on a 390 px phone, the collapsed properties panel
-  stayed a 160 px empty block over the controls, and the selection toolbar left the screen near its edges.
-- ⬜ **Guide lines** while dragging.
-- ✅ **Find on canvas.** `Ctrl/⌘+F` (or the search button) searches card text, file names, links, and tags (`#tag` for
-  tags only), steps through matches in reading order, and pans to each one.
-- ✅ **Layers.** Bring to front and send to back, from the selection toolbar or `]` and `[`.
-- ⬜ **Lock a card** so it cannot be moved by accident (needs a saved-data change, so it is planned separately).
-- ⬜ **Export the canvas as an image** (PNG or SVG) of the whole canvas or the selection.
-- ⬜ **Level-of-detail mode** for very large canvases zoomed far out (measure first; see the load test).
+## 3. Card types
 
-## Phase 9: Arabic, right-to-left, and offline
+- ✅ **Image cards:** PNG, JPEG, WebP, GIF, AVIF; large pictures are shrunk and stored as WebP; looks: card, sticker, cover.
+- ✅ **Link cards:** only `http` and `https` addresses; opens in a new tab.
+- ✅ **Checklist cards:** up to 40 items with a progress count.
+- ✅ **Shape cards:** rectangle, ellipse, diamond.
+- ✅ **YouTube cards:** nothing is requested from YouTube until you press play (privacy mode, sandboxed).
+- ✅ **Light Markdown in text cards:** headings, lists, tasks, quotes, bold, italic, code, links; no raw HTML.
+- ✅ **New card types in the right-click "add" menu:** checklist, shape, and YouTube video.
 
-- ⬜ **Interface language layer.** A small typed dictionary (no heavy library), English and Arabic, with the choice
-  remembered.
-- ⬜ **Document direction.** `lang` and `dir` follow the language; the canvas itself stays left-to-right because its
-  coordinates are, while toolbars, panels, and dialogs mirror.
-- ⬜ **Logical CSS properties.** Replace the physical `ml-`, `pr-`, `left-`, `right-`, and `text-left` classes so
-  mirroring does not need per-component fixes.
-- ⬜ **Arabic web font** bundled locally (Cairo or Tajawal), loaded only for Arabic.
-- ✅ **Installable and offline.** Web app manifest and icons, a service worker generated at build time that caches the
-  built files, an "offline" message, and an update prompt that waits for the user (see Phase 17).
+## 4. Working fast
 
-## Phase 10: Quality and tooling
+- ✅ **Command palette (`Ctrl/⌘+K`):** one searchable list of every action, also searchable in Arabic, with a button for touch screens.
+- ✅ **Right-click menu** on the canvas, cards, and connections (long-press on touch).
+- ✅ **Copy, cut, paste,** also between workspaces, keeping the connections among copied cards.
+- ✅ **Paste text and links:** a pasted address becomes a link card; pasted paragraphs become cards.
+- ✅ **Paste an indented list as a tree** of connected cards.
+- ✅ **Mind-map keys:** `Alt+Enter` adds a connected child, `Alt+Shift+Enter` a sibling, also while typing.
+- ✅ **Snippets:** save a selection and insert it in any workspace (up to 30).
+- ✅ **Keyboard use:** skip link, Tab to cards, arrow keys to move, a shortcuts dialog (`?`).
+- ✅ **Dates in words:** type `friday`, `in 2 weeks`, `بعد أسبوعين` in the palette, the due-date field, or an Inbox idea.
+- ✅ **Back and Forward** between places you jumped to (`Alt+Left/Right`), with a Back button for touch.
+- ✅ **Undo history list:** see the last steps by name and jump to any of them.
 
-- ⬜ **Port the browser flows to `@playwright/test`** (parallel runs, traces). `npm run e2e` already runs every Python
-  flow with one command.
-- ✅ **Continuous integration.** `.github/workflows/ci.yml` runs type check, lint, tests, build, deploy and size checks,
-  docs check, audit, and the browser flows. Written in Phase 17; it has not run on GitHub yet.
-- ⬜ **Coverage threshold** on the pure rules (codec, history, autosave, transfer) so it cannot silently drop.
-- ⬜ **More React component tests.** The `src/test-utils/render.ts` helper added in Phase 7 is the starting point.
-- ⬜ **Accessibility checks in the browser flows** with axe-core on every new screen.
-- ✅ **Faster unit tests.** The default Vitest environment is `node`; the 20 files that need a DOM declare
-  `// @vitest-environment jsdom`. The full run went from 112 s to between 37 and 59 s in two later runs (one-core sandbox).
-- ⬜ **Firefox and WebKit runs** of the browser flows, and a pass with a real screen reader.
+## 5. Finding and linking ideas
 
-## Phase 11: Quick wins
+- ✅ **Find on canvas (`Ctrl/⌘+F`):** searches text, file names, links, and tags, steps through matches, and rings every match on the canvas (phase 32).
+- ✅ **Search filters and saved searches:** `status:doing due:<7d tag:work has:link`, then save the query and rerun it from the palette.
+- ✅ **Idea links:** `[[Card]]` and `[[Workspace/Card]]` become chips that jump to the card; a missing name creates it; names autocomplete.
+- ✅ **Mentioned in:** each card lists the cards that link to it.
+- ✅ **Link lines:** a toggle in the zoom bar (and the command palette) draws a faint dotted line for every `[[link]]` between two cards on the canvas (phase 32). Off by default; derived from the text, never saved.
+- ✅ **Move a connection's ends from lists:** the connection panel has *From card* and *To card* pickers, the keyboard alternative to dragging an end (phase 32).
+- ✅ **Link preview:** hover a `[[link]]` to see the card's title, text, tags, and status.
+- ✅ **Related ideas:** a card suggests others with shared words or tags; connect or `[[link]]` them in one click (matches words, not meaning).
+- ✅ **Links panel:** where a card goes to and comes from.
+- ✅ **Outline (`O`):** a filterable list of groups and cards to jump to; also a linear view for screen readers.
+- ✅ **Focus branch (`F`):** fade everything not upstream or downstream of the selected card.
+- ✅ **Deep links:** `?card=<id>` opens a workspace at a card (this browser only).
+- ✅ **Typed connections:** supports, contradicts, causes ("leads to"), example of; saved as an optional field.
+- ✅ **Backlinks from other workspaces** on each card (*Mentioned in other workspaces* in the properties panel; nothing extra is saved).
+- ⬜ **Drill-down:** a card that opens its own sub-canvas.
 
-Small changes with a large effect on how fast the canvas feels. Each one ships with unit tests and a browser check (`e2e/quickwins_flows.py`, 50 checks, all passing in headless Chromium).
+## 6. Planning and review
 
-- ✅ **Drag a connection dot onto empty canvas** to create a new card already connected to the first. Dropping on a
-  card keeps today's behavior.
-- ✅ **Paste text and links.** A pasted web address becomes a link card; pasted multi-line text becomes one card per
-  paragraph. Pasting images and copied cards works as before.
-- ✅ **Command palette** on `Ctrl/⌘+K`: create a card, undo and redo, fit and zoom, find, switch theme, filter by tag, and
-  jump to another workspace by name. Keyboard only for now; a button for touch devices is still open.
-- ✅ **Compress images when added.** Downscale large pictures and store them as WebP, with a "keep the original" choice.
-  Smaller storage and smaller export files (Base64 adds a third). Done as: scale to 2,560 px, WebP at 0.82, kept only if
-  at least 10% smaller; animated pictures and AVIF untouched; a command turns it off.
-- ✅ **Filter by tag.** Clicking a tag on a card (or choosing it in the palette) dims every card that does not have it,
-  with a pill showing the count; `Esc` clears it after the selection. A view setting, not saved with the workspace.
+- ✅ **Due dates** with badges that say *Overdue* in words, and a **timeline** of dated cards by week.
+- ✅ **Group progress:** each group shows a bar and percentage from its cards' status and checklists.
+- ✅ **Project overview:** overall progress, status split, progress per group, unconnected cards, top tags.
+- ✅ **Smart columns:** a group tied to *To do*, *In progress*, or *Done* sets a card's status when you drop it in.
+- ✅ **Blocks connections:** blocked cards are marked; the critical path is highlighted; dependency loops are reported.
+- ✅ **Review ideas:** forgotten cards (14/30/90 days), unconnected cards, and a random old idea to revisit.
+- ✅ **Weekly review:** a guided walk through Inbox, overdue, due soon, forgotten, and unconnected cards, ending with what you finished.
 
-## Phase 12: New ways to think on the canvas
+## 7. Layout tools
 
-- ✅ **Presentation mode.** Each group is a slide; arrow keys fly the camera from group to group. Press `P` (or use the
-  palette): slides run in reading order, the interface hides, editing is off, and `Esc` restores the previous view.
-- ⬜ **Mind-map keyboard flow.** `Tab` adds a child, `Enter` a sibling. "Arrange as tree" (one undo step) shipped in
-  Phase 18; the keys are still open, because `Tab` is how keyboard users move focus between cards, so the child
-  shortcut needs another key.
-- ✅ **Template gallery.** Mind map, Kanban, SWOT, retrospective, roadmap, chosen in the Create workspace dialog. They are
-  built from the same card factories and go through the existing import validation, so there is no new data path.
-- ✅ **Light Markdown in text cards and a checklist card** with progress. Rendered without raw HTML (Phase 18).
-- ✅ **Status on cards** (none, in progress, done) and **card locking**, in one codec version (Phase 18). A due date is
-  still ⬜.
-- ⬜ **Export as an outline.** Markdown text built from the connections, next to the planned PNG/SVG export.
+- ✅ **Arrange as a tree,** **radial mind map,** or **columns by status** (one undo step).
+- ✅ **Separate overlapping cards;** locked cards stay put.
+- ✅ **Group cards by tag:** one group per tag, filled with its cards.
 
-## Phase 13: Dashboard and phone polish
+## 8. Presenting
 
-- ⬜ **Real thumbnails** on workspace cards (actual card colors and pictures instead of abstract blocks).
-- ⬜ **Pin favorites** and show the "continue where you left off" row only when it adds something.
-- ⬜ **Trash with 30-day restore** instead of deleting a workspace at once.
-- ⬜ **Sample workspace** button in the empty dashboard.
-- ✅ **Phone: single "+" creation button** that expands, replacing the dock. The breakpoint moved from 640 px to 900 px in
-  Phase 18, when the dock grew to seven buttons and began to touch the getting-started list.
+- ✅ **Presentation mode (`P`):** each group is a slide; arrow keys fly the camera from group to group.
+- ✅ **Presentation 2.0:** reorder slides, speaker notes, and a timer.
+- ✅ **Saved views:** name a camera position (up to 20 per workspace) and return to it from a dialog or the command palette.
 
-## Phase 14: Engineering
+## 9. Capturing ideas
 
-- ✅ **Automatic backup to a chosen folder** with the File System Access API (Chromium), falling back to downloads.
-  A synced folder (OneDrive, Drive) then works as a simple multi-device sync without a server.
-- ⬜ **Move export and import to a Web Worker** so a large workspace does not freeze the interface.
-- ⬜ **Installable extras:** `share_target` (share a link or picture from a phone into the app) and `file_handlers`
-  for `.infinitespace.json`.
-- ⬜ **Fuzz and property tests** (for example fast-check) on the codec and importer, and visual snapshots in both
-  themes.
+- ✅ **Inbox capture:** drop a thought into an Inbox from the dashboard without opening a canvas.
+- ✅ **Sort your Inbox** one idea at a time, with number keys.
+- ✅ **Share into the app** from other apps on a phone, plus a "New idea" shortcut on the installed app.
+- ✅ **Move cards to another workspace.**
+- ⬜ **Open `.infinitespace.json` files** straight from the system (file handlers).
+- ⬜ **Voice dictation:** left out on purpose, because browser speech recognition usually sends audio off the device.
 
-## Phase 15: UX fixes found in review
+## 10. Keeping your data safe
 
-Found by reading the code, the screenshots in `docs/screenshots/` and by running the app at phone size. Each has a unit test; the browser flow is `e2e/phase15_ux.py`.
+- ✅ **Automatic saving** with a visible status, a Retry button when the browser refuses, and a safe exit.
+- ✅ **Export and import** a workspace as one `.infinitespace.json` file; a bad import leaves nothing behind.
+- ✅ **Recovery copies:** download, restore, or delete copies kept when saved data could not be read.
+- ✅ **Storage meter** with warnings near the limit and a request for persistent storage.
+- ✅ **Two-tab protection:** a tab pauses saving when another tab saved first, and lets you choose.
+- ✅ **Error screen** with Reload, Back to workspaces, and a local-only *Copy diagnostics*.
+- ✅ **Damaged data is skipped, not trusted;** unused images are cleaned up after 24 hours.
+- ✅ **Automatic backup to a folder** you choose (Chromium), with a download fallback and a reminder after 7 days.
+- ✅ **Installable and offline** (PWA), with an update prompt that waits for you.
+- ⬜ **Move export and import to a Web Worker** so a huge workspace never freezes the page.
+- ⬜ **Enforce the CSP** (it reports only today) after a live preview shows no violations.
 
-- ✅ **Phone editor space.** The minimap was already hidden on phones; the real problem was the zoom toolbar wrapping into two rows (about 22% of the screen). It is one row now, and the empty canvas gives touch wording instead of keyboard wording.
-- ✅ **Getting-started list** (bottom-left, hidden on phones): add a card, connect, tag, group. It ticks itself and can be dismissed once for all workspaces.
-- ✅ **Dashboard "pick up where you left off" row** hidden when it only repeats the list below it.
-- ✅ **Command palette button** in the top bar, so touch devices can open it (the theme button yields its place on phones).
-- ✅ **Theme: Follow the system, and High contrast**, besides Dark and Light (palette commands; the default stays Dark).
-- ✅ **Share metadata:** `theme-color` and Open Graph tags in `index.html`.
-- ✅ **Copy diagnostics** button on the error screen (local only, no network, no workspace content).
+## 11. Exporting and sharing
 
-## Phase 16: New ways to navigate and share
+- ✅ **Export the canvas as PNG or SVG** with no library.
+- ✅ **Save as a read-only HTML page:** one offline file with pan, zoom, and a theme switch.
+- ✅ **Export as a Markdown outline** (copy or download).
+- ✅ **Print or save as PDF** from the overview, outline, and timeline panels.
+- ✅ **Export as an HTML slide deck.**
 
-Browser flows: `e2e/phase16_navigation.py`, `phase16_share.py`, `phase16_snippets.py`.
+## 12. Look, language, and access
 
-- ✅ **Right-click menu** on the canvas, cards and connections (long-press on touch).
-- ✅ **Focus branch** (`F`). Fades everything that is not upstream or downstream of the selected card.
-- ✅ **Deep links.** `?card=<id>` opens a workspace at a card; "Copy link to card" in the menu. Works in this browser only (data is local).
-- ✅ **Outline panel** (`O`). A list of groups and cards to jump to, with a filter; also a linear view for screen readers.
-- ✅ **Semantic zoom.** Group titles stay readable when zoomed far out.
-- ✅ **Save as a read-only HTML page.** One file, works offline, no network access (own CSP). From the workspace menu or the palette.
-- ✅ **Search inside all workspaces** from the dashboard search box; a hit opens the workspace at that card.
-- ✅ **Personal snippets** (palette): save a selection, insert it into any workspace. Image cards are left out on purpose, because unused images are cleaned up automatically.
-- ⬜ **Shape cards** (rectangle, ellipse, diamond). Needs a saved-data change; planned together with locking and status.
-- ⬜ **Snapshots.** Named restore points kept in the browser. Needs the image cleanup to treat snapshots as references first.
-- ⬜ Not in this round: freehand pen, collapsing groups, saved viewpoints, workspace-to-workspace links (each needs a saved-data change).
+- ✅ **Arabic and right-to-left interface:** the whole interface, mirrored layout, the Cairo font loaded only for Arabic.
+- ✅ **Themes:** dark, light, follow the system, and high contrast.
+- ✅ **Phone layout:** a single "+" button, one-row zoom bar, bars that avoid notches.
+- ✅ **Motion and a decorative 3D backdrop** that switch off for reduced motion or weak devices.
+- ✅ **Getting-started list** that ticks itself (add a card, connect, tag, group).
+- ✅ **Accessibility:** axe-core checks in English and Arabic, labelled controls, never color alone.
 
-## Phase 17: Fixes, speed, offline, and backup
+## 13. Quality and tooling
 
-Browser flows: `e2e/phase17_ux.py` (21 checks) and `e2e/phase17_backup.py` (19 checks).
+- ✅ **Unit tests** (1,403 in 145 files), **browser flows** for every phase in real Chromium, and a coverage floor.
+- ✅ **Size budgets and deploy checks** (`npm run size:check`, `deploy:check`) and a docs check (`npm run docs:check`).
+- ✅ **Continuous integration** workflow (written; it has not run on GitHub yet).
+- ✅ **Claude Code setup:** rules, skills, agents, and hooks for working on the project.
+- ⬜ **Port the browser flows to `@playwright/test`,** and run them in Firefox and WebKit.
+- ✅ **Fuzz tests** for the canvas reader and the import file reader (seeded, thousands of mutated files).
+- ⬜ **Visual snapshots** of both themes.
+- ⬜ **A pass with a real screen reader.**
 
-- ✅ **Safe areas.** Floating bars keep clear of notches and the home indicator through `--safe-*` variables.
-- ✅ **Create dialog.** The Create button stays visible without scrolling, on desktop and phones.
-- ✅ **Dashboard empty state** aligned with the heading; the five templates start a populated workspace in one click.
-- ✅ **No "Created ..." toast** after creating a workspace: opening it is the confirmation.
-- ✅ **Dashboard entrance with Web Animations.** GSAP now loads only with the editor; the first-load script went from
-  176.6 KB to 149.1 KB gzip.
-- ✅ **Three.js backdrop** is skipped on devices reporting two cores or 2 GB or less, and loads when the browser is idle.
-- ✅ **Size budgets** (`npm run size:check`) and **PWA checks** in `npm run deploy:check`.
-- ✅ **Backup reminder** on the dashboard after 7 days without a backup (snooze 3 days), a **backup folder** that is
-  refreshed while the app is open, and a **download fallback** for browsers without folder access.
-- ⬜ **Promote the CSP** from Report-Only to enforced after a Vercel preview shows no violations (needs a live deployment).
-- ⬜ **Arabic interface and RTL** (the rest of Phase 9): dictionary, logical CSS properties, and the Arabic font.
+## 14. Needs a decision first (not planned)
 
-## Phase 18: Cards and tools inspired by Kinopio, Scrintal, and Miro
+These need a server, accounts, or sending content off the device, which changes the privacy model.
 
-Built from five reference screenshots. Browser flows: `e2e/phase18_cards.py` (56 checks, all passing in headless
-Chromium). Saved canvases move to `schemaVersion` 2 and export files to package version 2. Version 1 data opens unchanged,
-and an older app version refuses version 2 data and keeps a backup instead of silently dropping the new fields.
+- ⬜ **Cloud sync between devices** (accounts, conflicts, a security review).
+- ⬜ **Link previews** through a serverless function (block private addresses; opt-in).
+- ⬜ **Live collaboration** (shared cursors, a Share button).
+- ⬜ **Web page embeds** inside a card, beyond YouTube.
+- ⬜ **AI helpers,** such as summarizing a group (opt-in, since content would leave the device).
 
-- ✅ **Status ring** on every card (none, in progress, done): one click cycles it; shown by shape, not by color alone.
-- ✅ **Card locking.** A locked card cannot be moved, resized, or deleted (also not by align or tree layouts); its text
-  stays editable. Properties panel, command palette, and a lock icon on the card.
-- ✅ **Orange and red** note colors (eight in all).
-- ✅ **Image looks:** card, sticker (the picture alone, with a shadow that follows its shape), and cover (title over the picture).
-- ✅ **Checklist card** (`K`): tick, edit, add, and remove items in place; progress bar; up to 40 items.
-- ✅ **Light Markdown in text cards:** headings, bullet, numbered, and task lists, quotes, bold, italic, code, and
-  `http(s)` links. No raw HTML; plain text keeps its line breaks.
-- ✅ **Shape cards** (`S`): rectangle, ellipse, diamond, with text and a color.
-- ✅ **Links panel** in the properties panel: where a card goes and where it comes from; click to jump.
-- ✅ **Arrange as a tree** (follows the connections) and **arrange in columns by status** (a Kanban view of any
-  selection). One undo step each.
-- ✅ **YouTube video card** (`Y`). Nothing is requested from YouTube until you press play; the player is
-  `youtube-nocookie.com` in a sandboxed frame, and the CSP allows that one host (see [docs/SECURITY.md](docs/SECURITY.md)).
-- ⬜ **Export as PNG/SVG and as an HTML slide deck.** Not started.
-- ⬜ **Tab/Enter mind-map keys** (see Phase 12) and the new card types in the right-click "add" menu.
-- ⬜ **Due dates**, and the status ring is placed on the card's box, so on a diamond it floats just outside the shape.
+## Where each phase is documented
 
-## Needs an architecture decision first (not planned)
-
-These need a server, accounts, or sending content off the device, which changes the privacy and security model.
-
-- ⬜ **Cloud sync between devices:** authentication, conflict resolution, server storage, a security review.
-- ⬜ **Link previews** through a serverless function: block private addresses, limit redirects, set timeouts, and make
-  it opt-in because today the app never fetches pages.
-- ⬜ **Live collaboration** (shared cursors, a Share button): needs a server, accounts, and a sync protocol.
-- ⬜ **Web page embeds** inside a card (beyond the YouTube player): framing arbitrary sites needs a per-host allow-list
-  and a stricter CSP.
-- ⬜ **AI helpers** (for example summarizing a group): opt-in only, since card content would leave the device.
-
+Phases 7 to 17 are described in [docs/FEATURES.md](docs/FEATURES.md); later phases have their own file:
+[18](docs/FEATURES-PHASE-18.md) (new cards and tools), [19](docs/FEATURES-PHASE-19.md) (planning),
+[20](docs/FEATURES-PHASE-20.md) (dates and dependencies), [21](docs/FEATURES-PHASE-21.md) (Arabic and image export),
+[22](docs/FEATURES-PHASE-22.md) (linking ideas and safer data), [23](docs/FEATURES-PHASE-23.md) (connecting ideas and the weekly habit), [30](docs/FEATURES-PHASE-30.md) (canvas tools and presentations), [31](docs/FEATURES-PHASE-31.md) (collapsing groups, saved views, backlinks from other workspaces), and [32](docs/FEATURES-PHASE-32.md) (link lines, card graph, find highlights, connection ends).

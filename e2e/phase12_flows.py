@@ -139,64 +139,26 @@ with sync_playwright() as p:
     check('the on-screen next button moves forward', '2 / 3' in pill.inner_text() or '1 / 3' in pill.inner_text())
     pg.keyboard.press('Escape'); pg.wait_for_timeout(700)
 
-    # ───── معرض القوالب ─────
+    # ───── إنشاء مساحة: لوحة فارغة دائماً، بلا قوالب ─────
     def go_dashboard():
         pg.get_by_role('link', name='Workspaces').first.click(); pg.wait_for_selector('article')
-    def create_from_template(label, name=None):
+    def create_blank(name):
         pg.get_by_role('button', name='Create workspace').first.click(); pg.wait_for_timeout(250)
         dialog = pg.locator('dialog[open]')
-        dialog.locator('label', has_text=label).first.click(); pg.wait_for_timeout(100)
-        if name is not None: dialog.get_by_label('Name', exact=True).fill(name)
+        dialog.get_by_label('Name', exact=True).fill(name)
         dialog.get_by_role('button', name='Create workspace').click()
-        pg.wait_for_url('**/w/**'); pg.wait_for_selector('.react-flow'); pg.wait_for_timeout(900)
+        pg.wait_for_url('**/w/**'); pg.wait_for_selector('.react-flow'); pg.wait_for_timeout(600)
     go_dashboard()
     pg.get_by_role('button', name='Create workspace').first.click(); pg.wait_for_timeout(250)
     dlg = pg.locator('dialog[open]')
-    check('the create dialog offers six starting points', dlg.locator('input[name="workspace-template"]').count() == 6 and dlg.locator('input[name="workspace-template"]:checked + span').inner_text().startswith('Blank'))
-    dlg.locator('label', has_text='Kanban').first.click(); pg.wait_for_timeout(100)
-    check('choosing a template suggests a name', dlg.get_by_label('Name', exact=True).input_value() == 'Project board')
-    dlg.get_by_label('Name', exact=True).fill('Sprint board')
-    dlg.locator('label', has_text='Roadmap').first.click(); pg.wait_for_timeout(100)
-    check('a name the user typed is not replaced by another template', dlg.get_by_label('Name', exact=True).input_value() == 'Sprint board')
-    dlg.locator('label', has_text='Kanban').first.click()
-    dlg.get_by_role('button', name='Create workspace').click()
-    pg.wait_for_url('**/w/**'); pg.wait_for_selector('.react-flow'); pg.wait_for_timeout(900)
-    check('a Kanban workspace opens with three columns and five notes', pg.locator('.react-flow__node-group').count() == 3 and pg.locator('.react-flow__node-sticky').count() == 5, f"{pg.locator('.react-flow__node-group').count()} groups, {pg.locator('.react-flow__node-sticky').count()} notes")
-    check('no redundant "Created ..." toast: opening the workspace is the confirmation', pg.get_by_text('from the Kanban template').count() == 0)
-    check('the columns are titled', all(pg.locator('.react-flow__node-group', has_text=t).count() == 1 for t in ('To do', 'Doing', 'Done')))
-    check('the whole board is on screen at once', all((g.bounding_box() or {'x': -1, 'y': -1, 'width': 9999, 'height': 9999})['x'] >= 0 and g.bounding_box()['x'] + g.bounding_box()['width'] <= 1440 and g.bounding_box()['y'] >= 0 and g.bounding_box()['y'] + g.bounding_box()['height'] <= 900 for g in pg.locator('.react-flow__node-group').all()))
-    check('the empty-canvas hint is not shown for a template', pg.get_by_text('A blank canvas').count() == 0)
-    # الأوراق أبناء إطاراتها: تحريك الإطار يحرك ورقته
-    todo = pg.locator('.react-flow__node-group', has_text='To do').first
-    brief = pg.locator('.react-flow__node', has_text='Write the brief').first
-    b_before = brief.bounding_box(); g_before = todo.bounding_box(); handle = todo.locator('.group-drag-handle').bounding_box()
-    pg.mouse.move(handle['x'] + handle['width'] - 30, handle['y'] + handle['height'] / 2); pg.mouse.down(); pg.mouse.move(handle['x'] + handle['width'] - 30 + 60, handle['y'] + handle['height'] / 2 + 40, steps=10); pg.mouse.up(); pg.wait_for_timeout(300)
-    b_after = brief.bounding_box(); g_after = todo.bounding_box()
-    gdx, gdy = g_after['x'] - g_before['x'], g_after['y'] - g_before['y']
-    # أول خطوة من السحب تستهلكها عتبة السحب (3px) فلا تطابق الإزاحة حركة الفأرة تماماً؛ المهم أن تتحرك الورقة مع إطارها
-    check('moving a column moves the notes inside it', gdx > 40 and gdy > 25 and abs((b_after['x'] - b_before['x']) - gdx) < 1.5 and abs((b_after['y'] - b_before['y']) - gdy) < 1.5, f'group {gdx:.1f},{gdy:.1f}; note {b_after["x"] - b_before["x"]:.1f},{b_after["y"] - b_before["y"]:.1f}')
-    pg.reload(); pg.wait_for_selector('.react-flow'); pg.wait_for_timeout(900)
-    check('the template survives a reload', pg.locator('.react-flow__node-group').count() == 3 and pg.locator('.react-flow__node-sticky').count() == 5)
-
-    go_dashboard(); create_from_template('Mind map')
-    check('a mind map opens with a centre, four branches and eight details', pg.locator('.react-flow__node-sticky').count() == 13 and pg.locator('.react-flow__edge').count() == 12, f"{pg.locator('.react-flow__node-sticky').count()} notes, {pg.locator('.react-flow__edge').count()} edges")
-    check('the mind map has no frames', pg.locator('.react-flow__node-group').count() == 0)
-    go_dashboard(); create_from_template('SWOT')
-    check('SWOT opens with four quadrants', pg.locator('.react-flow__node-group').count() == 4 and all(pg.locator('.react-flow__node-group', has_text=t).count() == 1 for t in ('Strengths', 'Weaknesses', 'Opportunities', 'Threats')))
-    go_dashboard(); create_from_template('Roadmap')
-    check('the roadmap opens with four columns joined by two connections', pg.locator('.react-flow__node-group').count() == 4 and pg.locator('.react-flow__edge').count() == 2)
-    go_dashboard(); create_from_template('Retrospective')
-    check('a retrospective opens with three columns', pg.locator('.react-flow__node-group').count() == 3)
-    pg.keyboard.press('Control+z'); pg.wait_for_timeout(250)
-    check('a freshly created template has nothing to undo', pg.locator('.react-flow__node-group').count() == 3)
-    go_dashboard(); create_from_template('Kanban', 'Sprint board')
+    check('the create dialog has no template picker', dlg.locator('input[name="workspace-template"]').count() == 0 and dlg.get_by_text('Start from').count() == 0)
+    check('the name starts empty, so the user chooses it', dlg.get_by_label('Name', exact=True).input_value() == '')
+    dlg.get_by_role('button', name='Cancel').click(); pg.wait_for_timeout(250)
+    create_blank('Sprint board')
+    check('a new workspace opens as an empty canvas', pg.locator('.react-flow__node').count() == 0 and pg.get_by_text('A blank canvas').count() == 1)
+    go_dashboard(); create_blank('Sprint board')
     go_dashboard()
-    check('creating from a template never overwrites a workspace with the same name', pg.get_by_role('heading', name=re.compile('^Sprint board')).count() >= 2 or pg.get_by_text(re.compile('^Sprint board')).count() >= 2)
-    pg.get_by_role('button', name='Create workspace').first.click(); pg.wait_for_timeout(250)
-    pg.locator('dialog[open]').get_by_label('Name', exact=True).fill('Plain one')
-    pg.locator('dialog[open]').get_by_role('button', name='Create workspace').click()
-    pg.wait_for_url('**/w/**'); pg.wait_for_selector('.react-flow'); pg.wait_for_timeout(600)
-    check('Blank still creates an empty canvas', pg.locator('.react-flow__node').count() == 0 and pg.get_by_text('A blank canvas').count() == 1)
+    check('creating a workspace never overwrites one with the same name', pg.get_by_role('heading', name=re.compile('^Sprint board')).count() >= 2 or pg.get_by_text(re.compile('^Sprint board')).count() >= 2)
 
     unexpected = [l for l in logs if 'Content Security Policy' not in l[1]]
     check('no unexpected console or page errors', not unexpected, str(unexpected[:3]))

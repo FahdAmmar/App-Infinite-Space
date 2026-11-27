@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn'
 import { useUiStore, type Toast, type ToastKind } from '@/stores/ui-store'
 import { Button, IconButton } from './Button'
 import { TOAST_DURATION_MS } from './toast-durations'
+import { t } from '@/i18n'
 
 const ICONS: Record<ToastKind, typeof Info> = {
   success: CircleCheck,
@@ -45,7 +46,7 @@ function ToastItem({ toast }: { toast: Toast }) {
           {toast.action.label}
         </Button>
       )}
-      <IconButton label="Dismiss notification" onClick={() => dismiss(toast.id)} className="-mr-2 -mt-2 size-8">
+      <IconButton label={t('Dismiss notification')} onClick={() => dismiss(toast.id)} className="-me-2 -mt-2 size-8">
         <X className="size-4" aria-hidden="true" />
       </IconButton>
     </div>
@@ -62,7 +63,7 @@ export function Toaster() {
   return (
     <div
       role="region"
-      aria-label="Notifications"
+      aria-label={t('Notifications')}
       aria-live="polite"
       className="pointer-events-none fixed inset-x-0 top-[calc(4.75rem+var(--safe-top))] z-50 flex flex-col items-center gap-2 px-4"
     >

@@ -25,6 +25,8 @@ export type BaseNodeData = {
   status?: CardStatus
   /** الغياب = false. بطاقة مقفلة: لا تتحرك ولا يتغير حجمها ولا تُحذف حتى يُفكّ قفلها؛ محتواها يبقى قابلاً للتحرير. */
   locked?: boolean
+  /** الغياب = بلا موعد. تاريخ تقويمي محلي بصيغة YYYY-MM-DD (نص لا Date، فلا يتأثر بالمنطقة الزمنية). المجموعات لا موعد لها. */
+  dueDate?: string
 }
 
 export type StickyNoteData = BaseNodeData & {
@@ -96,6 +98,19 @@ export type VideoData = BaseNodeData & {
 export type GroupData = BaseNodeData & {
   label: string
   color: StickyColorId
+  /** الغياب = مجموعة عادية. عمود ذكي: كل بطاقة تدخل المجموعة تأخذ هذه الحالة ('none' = «للعمل» أي بلا حالة). */
+  column?: CardStatus
+  /** ملاحظات المتحدث لهذه الشريحة؛ تظهر في وضع العرض فقط. الغياب = لا ملاحظات. */
+  notes?: string
+  /** ترتيب الشريحة اليدوي (0 = الأولى). الغياب = تتبع ترتيب القراءة (من الأعلى إلى الأسفل ومن اليسار إلى اليمين). */
+  slide?: number
+  /**
+   * الغياب = مجموعة مفتوحة. مطوية: تُرسم شريط عنوان واحداً وتُخفى بطاقاتها ووصلاتها (تبقى محفوظة وأعضاء فيها).
+   * يلازمها دائماً expandedHeight؛ ارتفاع العقدة نفسه يصير ارتفاع الشريط، فتبقى الخريطة المصغّرة وملاءمة العرض صادقتين.
+   */
+  collapsed?: boolean
+  /** ارتفاع المجموعة قبل الطيّ، يُستعاد عند الفتح. لا يوجد إلا مع collapsed. */
+  expandedHeight?: number
 }
 
 export type StickyNote = Node<StickyNoteData, 'sticky'>

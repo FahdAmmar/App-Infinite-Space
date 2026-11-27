@@ -8,6 +8,7 @@ import { MarkdownView } from './MarkdownView'
 import { NodeContentEditor } from './NodeContentEditor'
 import { NodeFrame } from './NodeFrame'
 import { TagChips } from './TagChips'
+import { t } from '@/i18n'
 
 /**
  * بطاقة نص: بطاقة داكنة بحد رفيع وصف رأس (أيقونة + نوع العقدة) كما في المرجع الأول.
@@ -23,24 +24,25 @@ function TextCardNodeImpl({ id, data, selected }: NodeProps<TextCard>) {
   }
 
   return (
-    <NodeFrame id={id} type="text" selected={selected} status={data.status ?? 'none'} locked={data.locked === true} editing={isEditing}>
+    <NodeFrame id={id} type="text" selected={selected} status={data.status ?? 'none'} dueDate={data.dueDate} locked={data.locked === true} editing={isEditing}>
       <div
         onDoubleClick={startEditing}
-        className={cn('card-node flex h-full w-full flex-col overflow-hidden px-5 pt-3.5 pb-4 text-left text-ink', selected && 'card-node-selected')}
+        className={cn('card-node flex h-full w-full flex-col overflow-hidden px-5 pt-3.5 pb-4 text-start text-ink', selected && 'card-node-selected')}
       >
         <div className="mb-2.5 flex items-center gap-2 text-xs font-medium text-muted">
           <Type className="size-3.5" aria-hidden="true" />
-          Text
+          {t('Text')}
         </div>
 
         {isEditing ? (
           <div className="min-h-0 flex-1">
             <NodeContentEditor
+              nodeId={id}
               initialTitle={data.title}
               initialContent={data.content}
               focusField="title"
-              titlePlaceholder="Title"
-              contentPlaceholder="Start writing…"
+              titlePlaceholder={t('Title')}
+              contentPlaceholder={t('Start writing…')}
               titleClassName="text-[1.05rem] font-semibold leading-snug tracking-tight"
               contentClassName="text-[0.92rem] leading-[1.65]"
               onCommit={(value) => api.getState().updateTextCard(id, value)}
@@ -48,7 +50,7 @@ function TextCardNodeImpl({ id, data, selected }: NodeProps<TextCard>) {
             />
           </div>
         ) : isEmpty ? (
-          <p className="text-[0.92rem] text-muted">Double-click to write</p>
+          <p className="text-[0.92rem] text-muted">{t('Double-click to write')}</p>
         ) : (
           <>
             {data.title !== '' && (

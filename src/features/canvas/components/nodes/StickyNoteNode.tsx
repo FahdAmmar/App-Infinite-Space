@@ -7,6 +7,7 @@ import { STICKY_COLORS } from '../../utils/constants'
 import { NodeContentEditor } from './NodeContentEditor'
 import { NodeFrame } from './NodeFrame'
 import { TagChips } from './TagChips'
+import { t } from '@/i18n'
 
 /**
  * ورقة لاصقة. لا تشترك في المخزن إلا في سؤال واحد بدائي («هل أنا قيد التحرير؟»)،
@@ -32,19 +33,20 @@ function StickyNoteNodeImpl({ id, data, selected }: NodeProps<StickyNote>) {
   } as CSSProperties
 
   return (
-    <NodeFrame id={id} type="sticky" selected={selected} status={data.status ?? 'none'} locked={data.locked === true} editing={isEditing}>
+    <NodeFrame id={id} type="sticky" selected={selected} status={data.status ?? 'none'} dueDate={data.dueDate} locked={data.locked === true} editing={isEditing}>
       <div
         onDoubleClick={startEditing}
         style={style}
-        className={cn('sticky-note flex h-full w-full flex-col overflow-hidden px-4 py-3.5 text-left', selected && 'sticky-note-selected')}
+        className={cn('sticky-note flex h-full w-full flex-col overflow-hidden px-4 py-3.5 text-start', selected && 'sticky-note-selected')}
       >
         {isEditing ? (
           <NodeContentEditor
+            nodeId={id}
             initialTitle={data.title}
             initialContent={data.content}
             focusField="content"
-            titlePlaceholder="Title (optional)"
-            contentPlaceholder="Write something…"
+            titlePlaceholder={t('Title (optional)')}
+            contentPlaceholder={t('Write something…')}
             titleClassName="text-base font-semibold leading-snug"
             contentClassName="text-[0.95rem] leading-relaxed"
             onCommit={(value) => api.getState().updateStickyNote(id, value)}
@@ -65,7 +67,7 @@ function StickyNoteNodeImpl({ id, data, selected }: NodeProps<StickyNote>) {
                 isEmpty && 'opacity-55',
               )}
             >
-              {isEmpty ? 'Double-click to write' : data.content}
+              {isEmpty ? t('Double-click to write') : data.content}
             </p>
             <TagChips tags={data.tags} className="mt-2 shrink-0" />
           </>

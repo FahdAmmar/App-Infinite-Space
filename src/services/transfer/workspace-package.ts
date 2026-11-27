@@ -2,12 +2,14 @@ import type { Viewport } from '@xyflow/react'
 import { deserializeCanvas, serializeCanvas, type DecodedCanvas } from '@/features/canvas/persistence/canvas-codec'
 import type { CanvasEdge } from '@/features/canvas/types/edges'
 import type { CanvasNode } from '@/features/canvas/types/nodes'
+import type { Viewpoint } from '@/features/canvas/types/viewpoints'
 import { IMAGE_LIMITS } from '@/features/canvas/utils/constants'
 import type { WorkspaceInput } from '@/features/workspaces/types/workspace'
 import { DEFAULT_COLOR, DEFAULT_ICON } from '@/features/workspaces/utils/constants'
 import { base64DecodedLength, isBase64 } from '@/lib/base64'
 import { sanitizeWorkspace } from '@/services/persistence/local-storage-adapter'
 import type { StoredCanvas } from '@/services/persistence/storage-adapter'
+import { t } from '@/i18n'
 
 /**
  * صيغة ملف تصدير المساحة (JSON واحد، الصور بترميز Base64).
@@ -17,12 +19,12 @@ import type { StoredCanvas } from '@/services/persistence/storage-adapter'
  */
 
 export const PACKAGE_FORMAT = 'infinitespace-workspace'
-/** 2 = بطاقات تحمل status/locked وأنواعاً أحدث. نقرأ الإصدار 1 كما هو، ونكتب 2 فترفضه النسخ الأقدم بدل أن تُسقط الحقول الجديدة بصمت. */
-export const PACKAGE_VERSION = 2
+/** 2 = بطاقات تحمل status/locked وأنواعاً أحدث. 3 = موعد البطاقة وعمود المجموعة الذكي وعلاقة الوصلة. 4 = طيّ المجموعات والمشاهد المحفوظة. نقرأ 1 إلى 3 كما هي، ونكتب 4 فترفضه النسخ الأقدم بدل أن تُسقط الحقول الجديدة بصمت. */
+export const PACKAGE_VERSION = 4
 export const PACKAGE_FILE_SUFFIX = '.infinitespace.json'
 /** الحد نفسه عند التصدير والاستيراد: أي ملف نصدّره نقبل استيراده. */
 export const PACKAGE_MAX_BYTES = 256 * 1024 * 1024
-export const FALLBACK_WORKSPACE_NAME = 'Imported workspace'
+export const FALLBACK_WORKSPACE_NAME = t('Imported workspace')
 
 export interface PackagedImage {
   type: string
@@ -55,6 +57,8 @@ export function buildPackage(input: {
   nodes: readonly CanvasNode[]
   edges: readonly CanvasEdge[]
   viewport: Viewport
+  /** المشاهد المحفوظة تُصدَّر مع اللوحة (اختيارية: الغياب = لا مشاهد) */
+  viewpoints?: readonly Viewpoint[]
   images: Record<string, PackagedImage>
   exportedAt: number
 }): WorkspacePackage {
@@ -63,7 +67,7 @@ export function buildPackage(input: {
     version: PACKAGE_VERSION,
     exportedAt: input.exportedAt,
     workspace: input.workspace,
-    canvas: serializeCanvas(input.nodes, input.edges, input.viewport),
+    canvas: serializeCanvas(input.nodes, input.edges, input.viewport, input.viewpoints),
     images: input.images,
   }
 }
@@ -127,28 +131,28 @@ function readImages(value: unknown, wanted: ReadonlySet<string>): { images: Map<
 }
 
 export function parsePackage(text: string, now: number = Date.now()): ParseResult {
-  if (text.length > PACKAGE_MAX_BYTES) return fail('This file is too large to import.')
+  if (text.length > PACKAGE_MAX_BYTES) return fail(t('This file is too large to import.'))
 
   let parsed: unknown
   try {
     parsed = JSON.parse(text)
   } catch {
-    return fail("This file isn't valid JSON, so it can't be a workspace export.")
+    return fail(t('This file isn\'t valid JSON, so it can\'t be a workspace export.'))
   }
   if (!isRecord(parsed) || parsed.format !== PACKAGE_FORMAT) {
-    return fail("This isn't an InfiniteSpace workspace file.")
+    return fail(t('This isn\'t an InfiniteSpace workspace file.'))
   }
   const { version } = parsed
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
-    return fail('This workspace file has an invalid version number.')
+    return fail(t('This workspace file has an invalid version number.'))
   }
   if (version > PACKAGE_VERSION) {
-    return fail('This file was created by a newer version of InfiniteSpace. Update the app and try again.')
+    return fail(t('This file was created by a newer version of InfiniteSpace. Update the app and try again.'))
   }
 
   const rawCanvas = parsed.canvas
   if (!isRecord(rawCanvas) || !Array.isArray(rawCanvas.nodes)) {
-    return fail('This workspace file has no canvas content.')
+    return fail(t('This workspace file has no canvas content.'))
   }
   const canvas = deserializeCanvas(
     {
@@ -156,6 +160,7 @@ export function parsePackage(text: string, now: number = Date.now()): ParseResul
       nodes: rawCanvas.nodes,
       edges: Array.isArray(rawCanvas.edges) ? rawCanvas.edges : [],
       viewport: readViewport(rawCanvas.viewport),
+      ...(Array.isArray(rawCanvas.viewpoints) ? { viewpoints: rawCanvas.viewpoints } : {}),
     },
     now,
   )

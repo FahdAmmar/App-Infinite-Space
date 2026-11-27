@@ -5,6 +5,7 @@ import type { CanvasNode } from '../types/nodes'
 import { buildClipboard, type CanvasClipboard } from './clipboard'
 import { getAbsolutePosition } from './group-utils'
 import { nodeLabel } from './outline'
+import { t } from '@/i18n'
 
 /**
  * مقتطفات شخصية: تحديد من البطاقات (ومعه الوصلات الداخلية) يُحفظ باسم ويُدرج لاحقاً في أي مساحة.
@@ -40,7 +41,7 @@ export function snippetName(nodes: readonly CanvasNode[]): string {
       const pb = getAbsolutePosition(b, byId)
       return pa.y - pb.y || pa.x - pb.x
     })[0]
-  const base = first ? nodeLabel(first) : (nodes[0] ? nodeLabel(nodes[0]) : 'Snippet')
+  const base = first ? nodeLabel(first) : (nodes[0] ? nodeLabel(nodes[0]) : t('Snippet'))
   const others = nodes.length - 1
   return (others > 0 ? `${base} + ${others}` : base).slice(0, NAME_MAX)
 }

@@ -5,6 +5,7 @@ import { useCanvasStoreApi } from '@/stores/canvas-store-context'
 import { useUiStore } from '@/stores/ui-store'
 import { CARD_PARAM, parseCardParam } from '../utils/card-link'
 import type { CanvasCommands } from './useCanvasCommands'
+import { t } from '@/i18n'
 
 /**
  * يفتح المساحة عند بطاقة محددة إن كان في الرابط `?card=`: يحدد البطاقة ويحرّك العرض إليها،
@@ -41,7 +42,7 @@ export function useCardLink(commands: CanvasCommands): void {
     // دورة واحدة بعد أن صار العرض جاهزاً: يقيس React Flow البطاقات قبل أن نطلب منه التمركز عليها
     const timer = window.setTimeout(() => {
       if (api.getState().nodes.some((node) => node.id === wanted)) commands.focusNode(wanted)
-      else useUiStore.getState().pushToast('info', 'That card is no longer in this workspace.')
+      else useUiStore.getState().pushToast('info', t('That card is no longer in this workspace.'))
       stripParam()
     }, 60)
     return () => {

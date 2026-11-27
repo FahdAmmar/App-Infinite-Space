@@ -8,6 +8,7 @@ import { buildCardLink } from '../utils/card-link'
 import { getHeldClipboard } from '../utils/clipboard'
 import { buildContextMenu, type MenuActionId, type MenuTarget } from '../utils/context-menu'
 import { ContextMenuView } from './ContextMenuView'
+import { t } from '@/i18n'
 
 export interface OpenMenu {
   target: MenuTarget
@@ -44,6 +45,12 @@ export function CanvasContextMenu({ menu, commands, onClose }: { menu: OpenMenu;
         return commands.addNodeAtPoint('text', point)
       case 'add-link':
         return commands.addNodeAtPoint('link', point)
+      case 'add-checklist':
+        return commands.addNodeAtPoint('checklist', point)
+      case 'add-shape':
+        return commands.addNodeAtPoint('shape', point)
+      case 'add-video':
+        return commands.addNodeAtPoint('video', point)
       case 'add-group':
         return commands.addNodeAtPoint('group', point)
       case 'add-image':
@@ -62,6 +69,8 @@ export function CanvasContextMenu({ menu, commands, onClose }: { menu: OpenMenu;
         return void commands.copySelection()
       case 'cut':
         return commands.cutSelection()
+      case 'move':
+        return state.setMoveOpen(true)
       case 'connect':
         return targetId === null ? undefined : commands.startConnectFrom(targetId)
       case 'focus':
@@ -76,10 +85,10 @@ export function CanvasContextMenu({ menu, commands, onClose }: { menu: OpenMenu;
         if (targetId === null || workspaceId === undefined) return
         const link = buildCardLink(window.location.origin, workspaceId, targetId)
         const write = navigator.clipboard?.writeText(link)
-        if (!write) return useUiStore.getState().pushToast('error', 'The browser did not allow copying the link.')
+        if (!write) return useUiStore.getState().pushToast('error', t('The browser did not allow copying the link.'))
         return void write.then(
-          () => useUiStore.getState().pushToast('success', 'Link copied. It opens this card in this browser.'),
-          () => useUiStore.getState().pushToast('error', 'The browser did not allow copying the link.'),
+          () => useUiStore.getState().pushToast('success', t('Link copied. It opens this card in this browser.')),
+          () => useUiStore.getState().pushToast('error', t('The browser did not allow copying the link.')),
         )
       }
       case 'delete':

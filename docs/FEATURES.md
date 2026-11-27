@@ -31,7 +31,11 @@ The look follows six reference screenshots supplied for the project: dark whiteb
 
 | 8 | Canvas productivity: copy and paste, reattach, align, distribute, snap, find, layers | **Partly done** (see [features.md](../features.md)) |
 | 15 | UX fixes: phone toolbar, getting-started list, palette button, system and high-contrast themes, diagnostics | **Done** |
-| 16 | Right-click menu, focus branch, deep links, outline, semantic zoom, read-only HTML page, search in all workspaces, snippets | **Done** except shape cards and snapshots |
+| 16 | Right-click menu, focus branch, deep links, outline, semantic zoom, read-only HTML page, search in all workspaces, snippets | **Done** except snapshots |
+| 19 | Planning: group progress, project overview, outline paste and export, radial layout, separate overlaps | **Done** (see [FEATURES-PHASE-19.md](FEATURES-PHASE-19.md)) |
+| 20 | Due dates and timeline, smart columns, "blocks" connections with blocked cards and a critical path | **Done** (see [FEATURES-PHASE-20.md](FEATURES-PHASE-20.md)) |
+| 21 | Arabic and right-to-left interface, image export (PNG/SVG), Inbox capture, keyboard mind-map keys, pinned workspaces | **Done** (see [FEATURES-PHASE-21.md](FEATURES-PHASE-21.md)) |
+| 22 | Idea links and backlinks, tag manager, move to workspace, Inbox sorting, share target, review panel, Trash, snapshots | **Done** (see [FEATURES-PHASE-22.md](FEATURES-PHASE-22.md)) |
 
 The roadmap for the remaining work is in [features.md](../features.md).
 
@@ -50,8 +54,7 @@ The roadmap for the remaining work is in [features.md](../features.md).
 - Sticky notes (6 colors, resizable, title + multi-line text) and text cards. Text is edited directly inside the node.
 - Select one or many nodes (`Shift`/`Ctrl`/`⌘` + click, `Shift` + drag box), drag them together, resize, duplicate, delete.
 - Add at the pointer with `N`/`T`, double-click the background, or arm a tool from the dock and click (works with touch).
-- A floating toolbar above the selection (note colors, duplicate, delete), helpful empty-canvas instructions, and a keyboard shortcuts dialog (`?`).
-- Hand tool for pan-only navigation.
+- A floating toolbar above the selection (note colors, duplicate, delete), helpful empty-canvas instructions, a keyboard shortcuts dialog (`?`), and a Hand tool for pan-only navigation.
 
 **Quality**
 
@@ -114,10 +117,9 @@ The roadmap for the remaining work is in [features.md](../features.md).
 - **Image compression.** When a picture is added, one larger than 2,560 px on its longest side is scaled down, and a file of 400 KB or more is re-encoded as WebP (quality 0.82); the result is kept only if it is at least 10% smaller. Animated GIFs, animated PNG and WebP, and AVIF files are stored untouched. In one test a 2.4 MB noise picture became about 570 KB. The *Keep original quality for new images* command turns it off (the choice is remembered). Pictures already on a canvas are not changed.
 - **Filter by tag.** Clicking a tag on a card fades every card (and connection) that does not carry it, and a pill shows `#tag · 2 of 3 cards`. Click the tag again, use the pill's button, or press `Esc` (after any selection is cleared) to show everything. Tags ignore letter case, groups stay visible, faded cards can still be selected, and the filter is not saved with the workspace.
 
-**Presentation mode and templates (Phase 12)**
+**Presentation mode (Phase 12)**
 
 - **Presentation mode.** `P` (or *Start presentation* in the palette) turns every group into a slide, in reading order: rows from top to bottom, left to right within a row. The camera flies to each group and frames it with a margin; the top bar, tools, zoom controls, panels and connection handles disappear and a small pill shows the slide title and `2 / 5`. Move with `→`, `↓`, `Space`, `PageDown` or `N` (next) and `←`, `↑`, `PageUp`, `Backspace` or `P` (previous); `Home` and `End` jump to the ends; `Esc` or the pill's button exits and restores the view you had before. The last slide does not wrap round. Nothing can be edited meanwhile: shortcuts such as delete, undo and the palette are blocked, cards cannot be dragged or selected, and links inside link cards still open. Panning and zooming stay possible; the next slide re-frames. If a group is selected, the presentation starts on it. With no groups it says to add one first. With reduced motion the camera jumps instead of flying.
-- **Templates.** *Create workspace* has a *Start from* choice: Blank, Mind map, Kanban, SWOT, Retrospective or Roadmap. A template fills in a suggested name (only into an empty name field, or one it suggested itself), color and icon (unless you picked your own), and opens already centered on the window. Columns and quadrants are groups, so the notes inside move with them; the mind map and roadmap come with connections. The notes hold short prompts that you overwrite.
 
 **Navigation and sharing (Phases 15 and 16)**
 
@@ -182,8 +184,16 @@ Shortcuts are inactive while typing in a field, while a node is being edited, an
 - **Offline and install.** After the first visit the app opens without a connection (dashboard and editor) and can be installed. When a new version is deployed it waits in the background; a message offers *Reload*, so the code never changes while you are editing. While offline a message says your work is still saved on the device.
 - **Backup.** *Data & backup* has a Backup section. In Chromium, pick a folder and each workspace is kept there as a full export file (importable by the app), refreshed every few minutes while the app is open. Other browsers download one file per workspace. If you have not backed up for 7 days, the dashboard shows a reminder you can snooze for 3 days.
 - **Phones.** Below 640 px the five creation tools hide behind one **+** button. Floating bars keep clear of notches and the home indicator.
-- **Dashboard.** The empty state lists the five templates; one click opens a populated workspace. Creating a workspace no longer shows a toast, because opening it is the confirmation.
+- **Dashboard.** The empty state has one *Create workspace* button, and every new workspace opens as an empty canvas. Creating a workspace shows no toast, because opening it is the confirmation.
 
 ## Phase 18
 
 Status ring, locking, checklists, shapes, light Markdown, YouTube cards, the links panel, and tree and column layouts are described in [FEATURES-PHASE-18.md](FEATURES-PHASE-18.md).
+
+## Phase 20
+
+Due dates, the timeline, smart columns, and "blocks" connections (blocked cards, critical path, needs-attention list) are described in [FEATURES-PHASE-20.md](FEATURES-PHASE-20.md).
+
+## Phase 19
+
+Group progress, the project overview, pasting an outline as a tree, exporting an outline, the radial layout, and separating overlapping cards are described in [FEATURES-PHASE-19.md](FEATURES-PHASE-19.md).

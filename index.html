@@ -37,6 +37,10 @@
         if (saved.highContrast === true) {
           document.documentElement.setAttribute('data-contrast', 'high');
         }
+        if (saved.language === 'ar') {
+          document.documentElement.setAttribute('lang', 'ar');
+          document.documentElement.setAttribute('dir', 'rtl');
+        }
       } catch (_) {
         /* التخزين غير متاح أو البيانات تالفة: نبقى على السمة الافتراضية (داكنة) */
       }

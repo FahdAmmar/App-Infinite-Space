@@ -28,6 +28,8 @@ const setValue = async (element: HTMLInputElement, value: string) => {
   })
 }
 
+const sampleWorkspace = { id: 'w', name: 'Old', description: '', color: 'lapis', icon: 'sparkles', createdAt: 1, updatedAt: 1, lastOpenedAt: 1, nodeCount: 0, preview: [] } as unknown as WorkspaceMeta
+
 const open = async (mode: 'create' | 'edit' = 'create', workspace?: WorkspaceMeta) => {
   const onSubmit = vi.fn()
   rendered = await renderNode(<WorkspaceFormDialog open mode={mode} workspace={workspace} onClose={() => undefined} onSubmit={onSubmit} />)
@@ -36,59 +38,53 @@ const open = async (mode: 'create' | 'edit' = 'create', workspace?: WorkspaceMet
     root,
     onSubmit,
     name: root.querySelector('#workspace-name') as HTMLInputElement,
-    template: (label: string) => [...root.querySelectorAll('input[name="workspace-template"]')].find((input) => input.parentElement?.textContent?.startsWith(label)) as HTMLInputElement,
     submit: () => act(async () => root.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))),
   }
 }
 
-describe('WorkspaceFormDialog templates', () => {
-  it('offers every template when creating, starting on Blank', async () => {
-    const { root, template } = await open()
-    const labels = [...root.querySelectorAll('input[name="workspace-template"]')].map((input) => input.parentElement?.querySelector('span span')?.textContent)
-    expect(labels).toEqual(['Blank', 'Mind map', 'Kanban', 'SWOT', 'Retrospective', 'Roadmap'])
-    expect(template('Blank').checked).toBe(true)
-  })
-
-  it('does not show the picker when editing a workspace', async () => {
-    const workspace = { id: 'w', name: 'Old', description: '', color: 'lapis', icon: 'sparkles', createdAt: 1, updatedAt: 1, lastOpenedAt: 1, nodeCount: 0, preview: [] } as unknown as WorkspaceMeta
-    const { root } = await open('edit', workspace)
+describe('WorkspaceFormDialog', () => {
+  it('offers no template choice: a new workspace is always an empty canvas the user shapes freely', async () => {
+    const { root } = await open()
     expect(root.querySelector('input[name="workspace-template"]')).toBeNull()
+    expect(root.textContent).not.toContain('Start from')
+    expect(root.textContent).not.toContain('Kanban')
   })
 
-  it('fills the empty name with the template suggestion and submits the chosen template', async () => {
-    const { name, template, submit, onSubmit } = await open()
-    await click(template('Kanban'))
-    expect(name.value).toBe('Project board')
-    await submit()
-    expect(onSubmit).toHaveBeenCalledTimes(1)
-    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ name: 'Project board', color: 'lapis', icon: 'folder-kanban' })
-    expect(onSubmit.mock.calls[0]?.[1]).toBe('kanban')
+  it('still offers the name, description, color and icon fields when creating', async () => {
+    const { root } = await open()
+    expect(root.querySelector('#workspace-name')).not.toBeNull()
+    expect(root.querySelector('#workspace-description')).not.toBeNull()
+    expect(root.querySelectorAll('input[name="workspace-color"]').length).toBeGreaterThan(1)
+    expect(root.querySelectorAll('input[name="workspace-icon"]').length).toBeGreaterThan(1)
   })
 
-  it('replaces its own earlier suggestion but never a name the user typed', async () => {
-    const first = await open()
-    await click(first.template('Kanban'))
-    await click(first.template('SWOT'))
-    expect(first.name.value).toBe('SWOT analysis')
-    await setValue(first.name, 'My plan')
-    await click(first.template('Roadmap'))
-    expect(first.name.value).toBe('My plan')
+  it('leaves the name empty at first, so the user chooses it', async () => {
+    const { name } = await open()
+    expect(name.value).toBe('')
   })
 
-  it('submits Blank by default, so a plain workspace still starts empty', async () => {
-    const { name, submit, onSubmit } = await open()
+  it('submits exactly what the user typed and picked, as a single argument', async () => {
+    const { root, name, submit, onSubmit } = await open()
     await setValue(name, 'Notes')
-    await submit()
-    expect(onSubmit.mock.calls[0]?.[1]).toBe('blank')
-  })
-
-  it('keeps the color and icon the user picked when the template changes', async () => {
-    const { root, name, template, submit, onSubmit } = await open()
     const rose = [...root.querySelectorAll('input[name="workspace-color"]')].find((input) => (input as HTMLInputElement).value === 'rose') as HTMLInputElement
     await click(rose)
-    await click(template('Kanban'))
-    expect(name.value).toBe('Project board')
     await submit()
-    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ color: 'rose' })
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(onSubmit.mock.calls[0]).toHaveLength(1)
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ name: 'Notes', color: 'rose' })
+  })
+
+  it('refuses an empty name and does not submit', async () => {
+    const { submit, onSubmit } = await open()
+    await submit()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('edits an existing workspace with its current values', async () => {
+    const { name, submit, onSubmit } = await open('edit', sampleWorkspace)
+    expect(name.value).toBe('Old')
+    await setValue(name, 'Renamed')
+    await submit()
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ name: 'Renamed' })
   })
 })

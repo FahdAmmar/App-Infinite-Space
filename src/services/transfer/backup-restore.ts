@@ -4,6 +4,7 @@ import { DEFAULT_COLOR, DEFAULT_ICON } from '@/features/workspaces/utils/constan
 import { sanitizeWorkspace } from '@/services/persistence/local-storage-adapter'
 import { TransferError } from './transfer-error'
 import { commitWorkspace, type CommitDeps } from './workspace-transfer'
+import { t } from '@/i18n'
 
 /**
  * استرجاع النسخ الاحتياطية «غير المقروءة». النسخة حُفظت لأن القراءة العادية فشلت (تلف أو إصدار أحدث)،
@@ -37,6 +38,7 @@ export function salvageCanvas(raw: unknown, now: number = Date.now()): DecodedCa
       nodes: value.nodes,
       edges: Array.isArray(value.edges) ? value.edges : [],
       viewport: isRecord(viewport) && finite(viewport.x) && finite(viewport.y) && finite(viewport.zoom) ? { x: viewport.x, y: viewport.y, zoom: viewport.zoom } : { x: 0, y: 0, zoom: 1 },
+      ...(Array.isArray(value.viewpoints) ? { viewpoints: value.viewpoints } : {}),
     },
     now,
   )
@@ -60,8 +62,8 @@ export function salvageWorkspaces(raw: unknown, now: number = Date.now()): Works
 }
 
 export const RECOVERED_WORKSPACE_INPUT: WorkspaceInput = {
-  name: 'Recovered workspace',
-  description: 'Restored from a backup copy.',
+  name: t('Recovered workspace'),
+  description: t('Restored from a backup copy.'),
   color: DEFAULT_COLOR,
   icon: DEFAULT_ICON,
 }
@@ -77,7 +79,7 @@ export interface CanvasRestoreResult {
  */
 export async function restoreCanvasBackup(raw: unknown, deps: CommitDeps): Promise<CanvasRestoreResult> {
   const canvas = salvageCanvas(raw, deps.now?.() ?? Date.now())
-  if (!canvas) throw new TransferError('nothing', 'Nothing in this backup could be recovered.')
+  if (!canvas) throw new TransferError('nothing', t('Nothing in this backup could be recovered.'))
   const workspace = await commitWorkspace(deps, RECOVERED_WORKSPACE_INPUT, canvas, () => Promise.resolve())
   return { workspace, skippedItems: canvas.discardedCount }
 }
@@ -91,9 +93,9 @@ export interface ListRestoreDeps {
 /** يعيد المساحات غير الموجودة حالياً من نسخة القائمة؛ الموجودة تبقى كما هي (لا تعديل ولا تكرار). */
 export async function restoreWorkspaceList(raw: unknown, deps: ListRestoreDeps): Promise<WorkspaceMeta[]> {
   const missing = salvageWorkspaces(raw, deps.now?.() ?? Date.now()).filter((workspace) => !deps.existingIds.has(workspace.id))
-  if (missing.length === 0) throw new TransferError('nothing', 'There is nothing new to restore from this backup.')
+  if (missing.length === 0) throw new TransferError('nothing', t('There is nothing new to restore from this backup.'))
   if (!(await deps.adopt(missing))) {
-    throw new TransferError('storage', "The workspaces couldn't be restored. Browser storage may be full or blocked.")
+    throw new TransferError('storage', t('The workspaces couldn\'t be restored. Browser storage may be full or blocked.'))
   }
   return missing
 }

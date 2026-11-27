@@ -20,6 +20,16 @@ export function isLocked(node: CanvasNode): boolean {
   return node.data.locked === true
 }
 
+export function getDueDate(node: CanvasNode): string | null {
+  return node.type === 'group' ? null : (node.data.dueDate ?? null)
+}
+
+/** يضبط الموعد (null يمسحه) دون تخزين القيمة الفارغة. المجموعات لا موعد لها. */
+export function withDueDate<T extends CanvasNode>(node: T, dueDate: string | null, now: number): T {
+  if (node.type === 'group' || getDueDate(node) === dueDate) return node
+  return { ...node, data: { ...omit(node.data, 'dueDate'), ...(dueDate === null ? {} : { dueDate }), updatedAt: now } } as T
+}
+
 /** يضبط الحالة دون تخزين القيمة الافتراضية. المجموعات لا حالة لها فتُعاد كما هي. */
 export function withStatus<T extends CanvasNode>(node: T, status: CardStatus, now: number): T {
   if (node.type === 'group' || getStatus(node) === status) return node

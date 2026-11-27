@@ -3,6 +3,7 @@ import { IconButton } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { useUiStore } from '@/stores/ui-store'
 import { useEffectsAllowed } from './useEffectsAllowed'
+import { t } from '@/i18n'
 
 /** مفتاح تشغيل/إيقاف المؤثر الزخرفي. يُعطَّل مع شرح إن كان النظام يطلب تقليل الحركة. */
 export function EffectsToggle({ className }: { className?: string }) {
@@ -15,10 +16,10 @@ export function EffectsToggle({ className }: { className?: string }) {
     <IconButton
       label={
         !allowed
-          ? 'Background effect is off because reduced motion is requested'
+          ? t('Background effect is off because reduced motion is requested')
           : on
-            ? 'Turn off background effect'
-            : 'Turn on background effect'
+            ? t('Turn off background effect')
+            : t('Turn on background effect')
       }
       aria-pressed={on}
       disabled={!allowed}

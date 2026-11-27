@@ -40,7 +40,7 @@ src/
     layout/               Page-level visuals (dot-grid background)
     magic/                BorderBeam (adapted from Magic UI, MIT)
   features/
-    workspaces/           Dashboard: cards, form dialog with the template picker, search/sort, template catalog, utils (+ tests)
+    workspaces/           Dashboard: cards, create/edit form dialog, search/sort, utils (+ tests)
       actions/            transfer-actions: export, import, recovery wired to the real stores and toasts
       components/data/    Data & backup dialog: storage meter, import, recovery copies
       effects/            Optional Three.js background (lazy), toggle, reduced-motion check (+ tests)
@@ -63,8 +63,6 @@ src/
   pwa/                    Service worker template and build helpers, update prompt, offline message (+ tests)
   services/backup/        Backup reminder rules, folder backup (File System Access, injected), folder handle store
   services/transfer/      Export file format, import, backup salvage and restore (pure, storage injected)
-  services/templates/     Builds the cards, connections and opening view of each template from the canvas card factories (lazy-loaded when a
-                          workspace is created from one; the catalog of names and blurbs is in features/workspaces/templates)
   test-utils/             renderNode and click: React tests with createRoot and act, no test library
   hooks/                  useNow, useDocumentTitle, useSpotlight (Magic Card)
   lib/                    cn, id, time formatting (+ tests)
@@ -84,7 +82,7 @@ scripts/                  check-markdown.mjs (docs:check: line limit, links, REA
 - **Cleanup never guesses.** Deleting an image file is irreversible, so the cleanup only runs when it can read every workspace and canvas, ignores files younger than 24 hours (another tab may be mid-edit, or undo may need them), and never touches a file any saved canvas references.
 - **One canvas store per open editor.** Opening another workspace starts from a clean state (no leakage), and the store is testable in isolation. Every node change goes through its actions, which is what makes history and saving observable in one place.
 - **Load before editing.** The editor and its store are created only after the saved canvas has been read and validated, so there is no flash of an empty canvas and autosave cannot start before we know what is saved.
-- **Saved-data versions.** A canvas is written with `schemaVersion` 2 (`CANVAS_SCHEMA_VERSION`) and read from 1 or 2; export files use package version 2 the same way. New fields are optional and omitted at their defaults, and the version number goes up anyway so an older build refuses the file instead of re-saving it without the new fields.
+- **Saved-data versions.** A canvas is written with `schemaVersion` 4 (`CANVAS_SCHEMA_VERSION`) and read from 1 to 4; export files use package version 4 the same way (3 added `dueDate`, a group's `column`, and a connection's `relation`; 4 added a group's `collapsed` and `expandedHeight`, and the canvas-level `viewpoints` list). New fields are optional and omitted at their defaults, and the version number goes up anyway so an older build refuses the file instead of re-saving it without the new fields. Every place that reads a canvas and writes it back must pass `viewpoints` along (`commitWorkspace` requires it in its type).
 - **Typed node model.** `CanvasNode` is a discriminated union (`sticky | text | image | link | checklist | shape | video | group`) on top of React Flow's node type; the node and edge registries are module-level constants so React Flow does not remount them. One generic `updateNodeData(id, type, patch)` action is typed per node type, so a patch for the wrong type does not compile.
 - **Rules live in pure functions.** Group membership, connection validity, handle selection, URL and tag normalization, and image validation are plain functions with unit tests; components only call them. All connection paths (dragging, the Connect tool) share one validity check.
 - **Group membership by center.** A card belongs to the smallest group that contains its center. It is evaluated when a drag ends, when a card is created, and when a group is resized. Positions of members are relative to the group (React Flow's `parentId`), and groups are kept first in the node array because React Flow requires parents before children.
@@ -99,6 +97,15 @@ scripts/                  check-markdown.mjs (docs:check: line limit, links, REA
 
 - **One file format for moving data.** A workspace export is a single JSON file (`format`, `version`, workspace text, canvas, images as Base64). JSON, not ZIP: it needs no compression dependency, and images are already compressed. Import reuses the canvas codec and the workspace sanitizer, so a file is treated exactly like damaged storage: it can lose items, never break the app. Orchestration (`services/transfer`) receives storage as parameters, which is what lets the rollback paths be unit-tested. Adding a workspace goes through `workspace-store.adoptWorkspaces`, which rolls the list back if saving fails.
 - **Tab conflicts are detected, not merged.** Autosave writes the whole canvas, so two tabs would silently erase each other. Each tab announces content saves on a `BroadcastChannel`; a tab that hears one pauses its own autosave (a `paused` save status, no write even on leaving) until the user picks a version. No revision number is stored, so the saved data format did not change.
+
+- **Translation is a module-level function, not a hook.** `t('English text')` returns the Arabic entry or the text itself. The language is read from storage when `src/i18n/translate.ts` first loads, which awaits the Arabic dictionary (top-level `await`), so every module that imports `t` runs after the dictionary is ready and constants can call `t()` too. Switching language reloads the page instead of re-rendering a live tree. A unit test reads the sources and fails if a `t()` string has no Arabic entry, if an entry is orphaned, or if a `{placeholder}` differs.
+- **Rarely used panels load on first use.** The palette, shortcuts, outline, and presentation are lazy chunks (`LazyOnOpen`, `lazy-panels.ts`) preloaded when the browser is idle. The right-click menu, image preview, and find bar stay in the editor chunk on purpose: the browser flows showed that waiting for a network chunk after a click or `Ctrl+F` was visible.
+- **Size budgets measure what the browser loads.** `size:check` follows each page's static imports, so the first load (entry plus its imports) and the editor route are measured as wholes. Splitting shared code into small files no longer hides growth.
+- **Image export is two steps:** `canvas-svg.ts` (pure, tested without a browser) turns nodes and edges into an SVG string; `canvas-export.ts` resolves theme colors, reads pictures, and rasterizes. It is loaded only when you export.
+- **Trash and snapshots are entries in the same saved workspace list.** `deletedAt` marks a trashed workspace and `snapshotOf` marks a snapshot (a hidden copy of a canvas). The store splits the list into `workspaces` (what the interface reads), `trashed`, and `snapshots`, and saves all three together, so image cleanup, which reads the saved list, keeps every picture they use. Deleting for good saves the shorter list first and removes canvas data after.
+- **Idea links are computed, not stored.** `[[name]]` stays text; `wiki-links.ts` resolves names against the current cards (cached per node array) and builds the "Mentioned in" list on demand, so there is no new saved field and no data-version change.
+- **Moving and sorting reuse one writer.** `move-actions.ts` appends cards to a saved canvas without opening an editor (new ids, below the content, refusing unreadable, damaged, or full canvases); the Inbox sorter and *Move to workspace* both use it, and the source is changed only after the target is saved.
+- **Panels that open on demand are lazy:** also the properties panel (requested when the editor opens, not at idle), tag manager, move dialog, review panel, and on the dashboard the Data and Snapshots windows.
 
 ### A pitfall worth knowing
 

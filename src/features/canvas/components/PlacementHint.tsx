@@ -1,7 +1,16 @@
 import { Panel } from '@xyflow/react'
 import { useCanvasStore } from '@/stores/canvas-store-context'
+import { t } from '@/i18n'
 
-const PLACE_LABELS = { sticky: 'a sticky note', text: 'a text card', link: 'a link card', checklist: 'a checklist', shape: 'a shape', video: 'a video card', group: 'a group' } as const
+const PLACE_MESSAGES = {
+  sticky: t('Click anywhere to place a sticky note'),
+  text: t('Click anywhere to place a text card'),
+  link: t('Click anywhere to place a link card'),
+  checklist: t('Click anywhere to place a checklist'),
+  shape: t('Click anywhere to place a shape'),
+  video: t('Click anywhere to place a video card'),
+  group: t('Click anywhere to place a group'),
+} as const
 
 /** شريط صغير يوضح أن أداة إنشاء أو وصل مفعّلة وكيف يلغيها المستخدم. */
 export function PlacementHint() {
@@ -10,16 +19,16 @@ export function PlacementHint() {
 
   let message: string | null = null
   if (tool === 'connect') {
-    message = hasSource ? 'Now click the item to connect to' : 'Click the item to start from'
+    message = hasSource ? t('Now click the item to connect to') : t('Click the item to start from')
   } else if (tool === 'sticky' || tool === 'text' || tool === 'link' || tool === 'checklist' || tool === 'shape' || tool === 'group') {
-    message = `Click anywhere to place ${PLACE_LABELS[tool]}`
+    message = PLACE_MESSAGES[tool]
   }
   if (message === null) return null
 
   return (
     <Panel position="top-center" className="mt-[calc(4rem+var(--safe-top))]!">
       <p role="status" className="rounded-full border border-line bg-raised px-4 py-2 text-sm shadow-pop">
-        {message} <span className="text-muted">· Esc to cancel</span>
+        {message} <span className="text-muted">{t('· Esc to cancel')}</span>
       </p>
     </Panel>
   )

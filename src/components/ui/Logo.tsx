@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 /** رمز اللانهاية بتدرج بنفسجي ← وردي (نفس تدرج الروابط في المراجع). */
 export function LogoMark({ className = 'size-8' }: { className?: string }) {
   return (
@@ -23,7 +24,7 @@ export function Logo() {
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark />
-      <span className="font-display text-xl font-bold tracking-tight">InfiniteSpace</span>
+      <span className="font-display text-xl font-bold tracking-tight">{t('InfiniteSpace')}</span>
     </span>
   )
 }

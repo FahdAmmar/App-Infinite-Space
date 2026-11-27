@@ -13,10 +13,10 @@ import { CanvasPersistenceProvider } from '../persistence/CanvasPersistenceProvi
 import { useEditorEntrance } from '../hooks/useEditorEntrance'
 import { useLoadedCanvas } from '../persistence/useLoadedCanvas'
 import { CanvasEditor } from '../components/CanvasEditor'
+import { EditorOverlays } from '../components/EditorOverlays'
 import { EditorTopBar } from '../components/EditorTopBar'
 import { ExternalChangeBanner } from '../components/ExternalChangeBanner'
-import { CommandPalette } from '../components/CommandPalette'
-import { ShortcutsDialog } from '../components/ShortcutsDialog'
+import { t, tn } from '@/i18n'
 
 /** حالات لا يوجد فيها محرر: التحميل أو مساحة غير موجودة. */
 function EditorFallback({ state, onRetry }: { state: 'loading' | 'missing' | 'error'; onRetry?: () => void }) {
@@ -25,40 +25,38 @@ function EditorFallback({ state, onRetry }: { state: 'loading' | 'missing' | 'er
       <header className="flex items-center justify-between p-3 sm:p-4">
         <Link to="/" className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Workspaces
+          {t('Workspaces')}
         </Link>
         <ThemeToggle />
       </header>
       <main className="grid flex-1 place-items-center px-6 py-16">
         {state === 'loading' ? (
           <p role="status" className="text-muted">
-            Loading workspace…
+            {t('Loading workspace…')}
           </p>
         ) : state === 'error' ? (
           <div role="alert" className="max-w-md text-center">
-            <h1 className="font-display text-2xl font-bold tracking-tight">Couldn&apos;t open this workspace</h1>
+            <h1 className="font-display text-2xl font-bold tracking-tight">{t('Couldn\'t open this workspace')}</h1>
             <p className="mt-3 leading-relaxed text-muted">
-              The saved content could not be read from this browser&apos;s storage. Nothing was changed. Opening an empty
-              canvas now could overwrite your saved work, so it is not offered. Try again, or go back.
+              {t('The saved content could not be read from this browser\'s storage. Nothing was changed. Opening an empty canvas now could overwrite your saved work, so it is not offered. Try again, or go back.')}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={onRetry} className={buttonStyles({ variant: 'primary' })}>
-                Try again
+                {t('Try again')}
               </button>
               <Link to="/" className={buttonStyles({ variant: 'secondary' })}>
-                Back to workspaces
+                {t('Back to workspaces')}
               </Link>
             </div>
           </div>
         ) : (
           <div className="max-w-md text-center">
-            <h1 className="font-display text-2xl font-bold tracking-tight">Workspace not found</h1>
+            <h1 className="font-display text-2xl font-bold tracking-tight">{t('Workspace not found')}</h1>
             <p className="mt-3 leading-relaxed text-muted">
-              It may have been deleted, or it was created in a different browser. Workspaces are stored locally and
-              don&apos;t sync between devices.
+              {t('It may have been deleted, or it was created in a different browser. Workspaces are stored locally and don\'t sync between devices.')}
             </p>
             <Link to="/" className={buttonStyles({ variant: 'primary', className: 'mt-6' })}>
-              Back to workspaces
+              {t('Back to workspaces')}
             </Link>
           </div>
         )}
@@ -86,11 +84,11 @@ function LoadedEditor({ workspace }: { workspace: WorkspaceMeta }) {
       pushToast(
         'error',
         ready.backedUp
-          ? "This workspace's saved content couldn't be read, so it opens empty. A backup copy was kept in this browser."
-          : "This workspace's saved content couldn't be read, so it opens empty.",
+          ? t('This workspace\'s saved content couldn\'t be read, so it opens empty. A backup copy was kept in this browser.')
+          : t('This workspace\'s saved content couldn\'t be read, so it opens empty.'),
       )
     } else if (ready.discardedCount > 0) {
-      pushToast('info', `${ready.discardedCount} damaged item${ready.discardedCount === 1 ? ' was' : 's were'} skipped while opening this workspace.`)
+      pushToast('info', tn(ready.discardedCount, '1 damaged item was skipped while opening this workspace.', '{count} damaged items were skipped while opening this workspace.'))
     }
   }, [ready])
 
@@ -99,7 +97,7 @@ function LoadedEditor({ workspace }: { workspace: WorkspaceMeta }) {
 
   return (
     // key: عند الانتقال من مساحة لأخرى يُبنى مخزن اللوحة والمزوّد من جديد (لا تسرّب بين المساحات)
-    <CanvasStoreProvider key={workspace.id} initial={{ nodes: loaded.nodes, edges: loaded.edges, viewport: loaded.viewport }}>
+    <CanvasStoreProvider key={workspace.id} initial={{ nodes: loaded.nodes, edges: loaded.edges, viewport: loaded.viewport, viewpoints: loaded.viewpoints }}>
       <ReactFlowProvider>
         <CanvasPersistenceProvider workspaceId={workspace.id} onReloadLatest={() => setAttempt((n) => n + 1)}>
           <div ref={rootRef} className="relative h-dvh overflow-hidden bg-bg">
@@ -111,12 +109,12 @@ function LoadedEditor({ workspace }: { workspace: WorkspaceMeta }) {
               }}
               className="skip-link"
             >
-              Skip to canvas
+              {t('Skip to canvas')}
             </a>
             {/* الشريط قبل اللوحة في DOM ليصل إليه مستخدم لوحة المفاتيح أولاً، ويظهر فوقها بالتموضع المطلق */}
             <EditorTopBar workspace={workspace} />
             <ExternalChangeBanner />
-            <main id="canvas-main" tabIndex={-1} className="absolute inset-0 outline-none" aria-label="Canvas">
+            <main id="canvas-main" tabIndex={-1} className="absolute inset-0 outline-none" aria-label={t('Canvas')}>
               {/* الاسم الظاهر بصرياً داخل حبّة تفاعلية؛ هذا العنوان المخفي يمنح الصفحة بنية دلالية لقارئات الشاشة */}
               <h1 className="sr-only">
                 <bdi>{workspace.name}</bdi>
@@ -124,8 +122,7 @@ function LoadedEditor({ workspace }: { workspace: WorkspaceMeta }) {
               <CanvasEditor />
             </main>
           </div>
-          <ShortcutsDialog />
-          <CommandPalette workspaceId={workspace.id} />
+          <EditorOverlays workspaceId={workspace.id} />
         </CanvasPersistenceProvider>
       </ReactFlowProvider>
     </CanvasStoreProvider>
@@ -140,7 +137,7 @@ export function WorkspaceEditorPage() {
   const markOpened = useWorkspaceStore((state) => state.markOpened)
   const exists = workspace !== undefined
 
-  useDocumentTitle(workspace ? `${workspace.name} · InfiniteSpace` : 'Workspace · InfiniteSpace')
+  useDocumentTitle(workspace ? t('{name} · InfiniteSpace', { name: workspace.name }) : t('Workspace · InfiniteSpace'))
 
   // نسجّل الفتح مرة واحدة لكل مساحة؛ الاعتماد على exists وليس الكائن نفسه يمنع حلقة تحديث
   // لأن markOpened نفسها تغيّر كائن المساحة.

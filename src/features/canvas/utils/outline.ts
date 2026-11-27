@@ -1,5 +1,6 @@
 import type { CanvasNode } from '../types/nodes'
 import { getAbsolutePosition } from './group-utils'
+import { t } from '@/i18n'
 
 /** صف في قائمة «المخطط»: مجموعة (عمق 0) أو بطاقة داخلها (عمق 1) أو بطاقة حرة (عمق 0). */
 export interface OutlineEntry {
@@ -33,21 +34,21 @@ function hostOf(url: string): string {
 export function nodeLabel(node: CanvasNode): string {
   switch (node.type) {
     case 'sticky':
-      return shorten(node.data.title.trim() || firstLine(node.data.content) || 'Empty note')
+      return shorten(node.data.title.trim() || firstLine(node.data.content) || t('Empty note'))
     case 'text':
-      return shorten(node.data.title.trim() || firstLine(node.data.content) || 'Empty text card')
+      return shorten(node.data.title.trim() || firstLine(node.data.content) || t('Empty text card'))
     case 'image':
-      return shorten(node.data.title.trim() || node.data.fileName || 'Image')
+      return shorten(node.data.title.trim() || node.data.fileName || t('Image'))
     case 'link':
-      return shorten(node.data.title.trim() || (node.data.url === '' ? 'Empty link' : hostOf(node.data.url)))
+      return shorten(node.data.title.trim() || (node.data.url === '' ? t('Empty link') : hostOf(node.data.url)))
     case 'video':
-      return shorten(node.data.title.trim() || (node.data.url === '' ? 'Empty video' : 'Video'))
+      return shorten(node.data.title.trim() || (node.data.url === '' ? t('Empty video') : t('Video')))
     case 'shape':
-      return shorten(node.data.label.trim() || 'Shape')
+      return shorten(node.data.label.trim() || t('Shape'))
     case 'checklist':
-      return shorten(node.data.title.trim() || node.data.items[0]?.text || 'Empty checklist')
+      return shorten(node.data.title.trim() || node.data.items[0]?.text || t('Empty checklist'))
     case 'group':
-      return shorten(node.data.label.trim() || 'Untitled group')
+      return shorten(node.data.label.trim() || t('Untitled group'))
   }
 }
 

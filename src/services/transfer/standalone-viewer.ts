@@ -1,3 +1,4 @@
+import { withGroupsExpanded } from '@/features/canvas/utils/group-collapse'
 import type { CanvasEdge, EdgeArrow, EdgeColorId, EdgeCurve, EdgeLineStyle, HandleSide } from '@/features/canvas/types/edges'
 import type { CanvasNode, StickyColorId } from '@/features/canvas/types/nodes'
 import { NODE_SIZES } from '@/features/canvas/utils/constants'
@@ -66,9 +67,11 @@ export function buildViewerData(input: {
   images: Readonly<Record<string, string>>
   exportedAt: number
 }): ViewerData {
-  const byId = new Map(input.nodes.map((node) => [node.id, node]))
+  // العارض المستقل يرى المجموعات مفتوحة: لا طيّ فيه، والمطوية كانت ستُظهر بطاقاتها خارج إطارها
+  const allNodes = withGroupsExpanded(input.nodes)
+  const byId = new Map(allNodes.map((node) => [node.id, node]))
   // المجموعات أولاً كي تُرسم تحت بطاقاتها
-  const ordered = [...input.nodes.filter((node) => node.type === 'group'), ...input.nodes.filter((node) => node.type !== 'group')]
+  const ordered = [...allNodes.filter((node) => node.type === 'group'), ...allNodes.filter((node) => node.type !== 'group')]
 
   const nodes = ordered.map((node): ViewerNode => {
     const { x, y } = getAbsolutePosition(node, byId)

@@ -1,4 +1,5 @@
 import type { ToastKind, ToastOptions } from '@/stores/ui-store'
+import { t } from '@/i18n'
 
 type PushToast = (kind: ToastKind, message: string, options?: ToastOptions) => void
 
@@ -18,11 +19,11 @@ export function watchConnectivity(
   let wasOffline = false
   const showOffline = () => {
     wasOffline = true
-    push('info', 'You are offline. Your work is still saved on this device.', { id: OFFLINE_TOAST_ID, sticky: true })
+    push('info', t('You are offline. Your work is still saved on this device.'), { id: OFFLINE_TOAST_ID, sticky: true })
   }
   const showOnline = () => {
     dismiss(OFFLINE_TOAST_ID)
-    if (wasOffline) push('success', 'Back online.')
+    if (wasOffline) push('success', t('Back online.'))
     wasOffline = false
   }
   if (!isOnline()) showOffline()

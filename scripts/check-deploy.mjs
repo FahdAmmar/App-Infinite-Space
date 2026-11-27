@@ -106,6 +106,10 @@ if (!existsSync(indexPath)) {
     /* يُبلَّغ عنه في الفحص التالي */
   }
   check('manifest.webmanifest is valid JSON with name, start_url and standalone display', Boolean(manifest?.name && manifest.start_url === '/' && manifest.display === 'standalone'))
+  // مداخل الالتقاط السريع: اختصار الأيقونة ومشاركة النص من التطبيقات الأخرى (GET فلا يحتاج خادماً)
+  const shortcut = (manifest?.shortcuts ?? []).find((item) => item.url === '/?capture=1')
+  check('manifest has the "New idea" shortcut that opens quick capture', Boolean(shortcut?.name))
+  check('manifest share_target sends title/text/url to "/" by GET', manifest?.share_target?.action === '/' && manifest.share_target.method === 'GET' && manifest.share_target.params?.text === 'text' && manifest.share_target.params?.url === 'url')
   const icons = manifest?.icons ?? []
   check('manifest has 192px and 512px icons plus a maskable one', ['192x192', '512x512'].every((size) => icons.some((icon) => icon.sizes === size)) && icons.some((icon) => icon.purpose === 'maskable'))
   check('every icon file in the manifest exists in dist', icons.length > 0 && icons.every((icon) => existsSync(join(dist, icon.src))), icons.map((icon) => icon.src).join(', '))

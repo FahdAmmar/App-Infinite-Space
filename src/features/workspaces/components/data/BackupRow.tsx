@@ -5,6 +5,7 @@ import { formatBytes } from '@/lib/bytes'
 import { formatFullDate } from '@/lib/time'
 import type { BackupInfo } from '@/services/persistence/storage-adapter'
 import { TruncatedText } from '@/components/ui/TruncatedText'
+import { t } from '@/i18n'
 
 interface BackupRowProps {
   backup: BackupInfo
@@ -32,11 +33,11 @@ export function BackupRow({ backup, label, busy, onDownload, onRestore, onDelete
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="sm" disabled={busy} onClick={onDownload}>
           <Download className="size-4" aria-hidden="true" />
-          Download
+          {t('Download')}
         </Button>
         <Button variant="secondary" size="sm" disabled={busy} onClick={onRestore}>
           <ArchiveRestore className="size-4" aria-hidden="true" />
-          {backup.kind === 'canvas' ? 'Restore as new workspace' : 'Restore workspaces'}
+          {backup.kind === 'canvas' ? t('Restore as new workspace') : t('Restore workspaces')}
         </Button>
         {confirming ? (
           <>
@@ -52,7 +53,7 @@ export function BackupRow({ backup, label, busy, onDownload, onRestore, onDelete
               Delete permanently
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
           </>
         ) : (

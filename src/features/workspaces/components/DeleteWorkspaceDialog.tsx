@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import type { WorkspaceMeta } from '../types/workspace'
+import { t } from '@/i18n'
+import { TRASH_RETENTION_DAYS } from '../utils/constants'
 
 interface DeleteWorkspaceDialogProps {
   workspace: WorkspaceMeta | null
@@ -13,8 +15,8 @@ export function DeleteWorkspaceDialog({ workspace, onCancel, onConfirm }: Delete
     <Dialog
       open={workspace !== null}
       onClose={onCancel}
-      title="Delete this workspace?"
-      description="Everything on its canvas will be permanently removed from this browser. This can't be undone."
+      title={t('Move this workspace to the Trash?')}
+      description={t('It leaves your dashboard but stays in the Trash for {days} days, so you can restore it from the Data window.', { days: TRASH_RETENTION_DAYS })}
     >
       {workspace && (
         <>
@@ -22,12 +24,12 @@ export function DeleteWorkspaceDialog({ workspace, onCancel, onConfirm }: Delete
             <bdi>{workspace.name}</bdi>
           </p>
           <div className="mt-6 flex flex-wrap justify-end gap-3">
-            {/* التركيز الأولي على "Cancel" لأن الحذف لا رجعة فيه */}
+            {/* التركيز الأولي على «إلغاء»: الحذف يخرج المساحة من لوحة التحكم، وإن كان قابلاً للاسترجاع من السلة */}
             <Button variant="secondary" onClick={onCancel} data-autofocus>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button variant="danger" onClick={() => onConfirm(workspace)}>
-              Delete workspace
+              {t('Move to Trash')}
             </Button>
           </div>
         </>

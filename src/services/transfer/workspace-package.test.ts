@@ -67,7 +67,7 @@ describe('parsePackage: rejects unusable files with a clear reason', () => {
     ['a wrong format tag', JSON.stringify({ format: 'other', version: 1 }), /isn't an InfiniteSpace/],
     ['a missing version', JSON.stringify({ format: PACKAGE_FORMAT }), /invalid version/],
     ['a fractional version', JSON.stringify({ format: PACKAGE_FORMAT, version: 1.5 }), /invalid version/],
-    ['a newer version', JSON.stringify({ format: PACKAGE_FORMAT, version: 3, canvas: { nodes: [] } }), /newer version/],
+    ['a newer version', JSON.stringify({ format: PACKAGE_FORMAT, version: 99, canvas: { nodes: [] } }), /newer version/],
     ['no canvas', JSON.stringify({ format: PACKAGE_FORMAT, version: 1 }), /no canvas/],
     ['nodes that are not an array', JSON.stringify({ format: PACKAGE_FORMAT, version: 1, canvas: { nodes: {} } }), /no canvas/],
   ])('rejects %s', (_label, text, message) => {
@@ -199,7 +199,7 @@ describe('package version 2: status and lock', () => {
       exportedAt: 4,
     })
     expect(built.version).toBe(PACKAGE_VERSION)
-    expect(PACKAGE_VERSION).toBe(2)
+    expect(PACKAGE_VERSION).toBe(4)
     const out = parsed(JSON.stringify(built))
     expect(out.canvas.nodes[0]?.data.status).toBe('done')
     expect(out.canvas.nodes[0]?.data.locked).toBe(true)

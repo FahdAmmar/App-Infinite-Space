@@ -3,6 +3,7 @@ import { isRouteErrorResponse, useRouteError } from 'react-router'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { ErrorScreen } from './ErrorScreen'
 import { describeError } from './error-info'
+import { t } from '@/i18n'
 
 /**
  * حدّ الخطأ لمسارات التطبيق: يشمل أخطاء الرسم وفشل تحميل المحرر الكسول (انقطاع الشبكة بعد نشر إصدار جديد).
@@ -10,7 +11,7 @@ import { describeError } from './error-info'
  */
 export function RouteErrorPage() {
   const error = useRouteError()
-  useDocumentTitle('Something went wrong · InfiniteSpace')
+  useDocumentTitle(t('Something went wrong · InfiniteSpace'))
 
   useEffect(() => {
     console.error('Route error', error)

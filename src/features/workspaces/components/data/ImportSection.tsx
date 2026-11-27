@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Upload } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { importWorkspaceFromFile } from '../../actions/transfer-actions'
+import { t, tRich } from '@/i18n'
 
 export function ImportSection() {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -22,11 +23,12 @@ export function ImportSection() {
   return (
     <section aria-labelledby="data-import-heading" className="space-y-3 border-t border-line pt-6">
       <h3 id="data-import-heading" className="font-display text-base font-semibold">
-        Import a workspace
+        {t('Import a workspace')}
       </h3>
       <p className="text-sm leading-relaxed text-muted">
-        Choose a file exported from InfiniteSpace (<span className="font-mono text-xs">.infinitespace.json</span>). It is
-        added as a new workspace; nothing you already have is changed or overwritten.
+        {tRich('Choose a file exported from InfiniteSpace ({ext}). It is added as a new workspace; nothing you already have is changed or overwritten.', {
+          ext: <span className="font-mono text-xs" dir="ltr">.infinitespace.json</span>,
+        })}
       </p>
       <input
         ref={inputRef}
@@ -40,7 +42,7 @@ export function ImportSection() {
       />
       <Button variant="secondary" size="sm" disabled={busy} aria-busy={busy} onClick={() => inputRef.current?.click()}>
         <Upload className="size-4" aria-hidden="true" />
-        {busy ? 'Importing…' : 'Choose file…'}
+        {busy ? t('Importing…') : t('Choose file…')}
       </Button>
     </section>
   )

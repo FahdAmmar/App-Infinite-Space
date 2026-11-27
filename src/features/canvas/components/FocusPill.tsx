@@ -4,6 +4,7 @@ import { IconButton } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { useCanvasStore, useCanvasStoreApi } from '@/stores/canvas-store-context'
 import { countBranch, resolveFocus } from '../utils/focus-branch'
+import { t } from '@/i18n'
 
 /**
  * شارة تذكّر بأن «التركيز على فرع» فعّال وكم بطاقة في الفرع، وتتيح إلغاءه (أو Esc حين لا يوجد تحديد).
@@ -29,15 +30,15 @@ export function FocusPill() {
       position="top-center"
       className={cn(stacked ? (tagActive ? 'mt-[11.5rem]!' : 'mt-[8.5rem]!') : tagActive ? 'mt-[7rem]!' : 'mt-16!')}
     >
-      <div className="flex items-center gap-1 rounded-full border border-line bg-raised py-1 pl-4 pr-1 text-sm shadow-pop">
+      <div className="flex items-center gap-1 rounded-full border border-line bg-raised py-1 ps-4 pe-1 text-sm shadow-pop">
         <p role="status" aria-live="polite" className="flex min-w-0 items-center gap-1.5">
           <Focus className="size-4 shrink-0 text-accent" aria-hidden="true" />
-          <span className="font-medium">Focus</span>
+          <span className="font-medium">{t('Focus')}</span>
           <span className="text-muted">
             · {inBranch} of {total} {total === 1 ? 'card' : 'cards'}
           </span>
         </p>
-        <IconButton label="Show all cards (Esc)" onClick={() => api.getState().setFocusId(null)} className="size-8">
+        <IconButton label={t('Show all cards (Esc)')} onClick={() => api.getState().setFocusId(null)} className="size-8">
           <X className="size-4" aria-hidden="true" />
         </IconButton>
       </div>

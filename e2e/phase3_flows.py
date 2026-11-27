@@ -164,7 +164,7 @@ with sync_playwright() as p:
     check('image properties panel opens', panel.count() == 1 and 'Image' in panel.inner_text())
     panel.get_by_label('Title').fill('Aurora'); pg.keyboard.press('Enter')
     panel.get_by_label('Description').fill('Moodboard reference'); panel.get_by_label('Description').press('Control+Enter')
-    panel.get_by_role('textbox', name='Tags').fill('moodboard'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+    panel.get_by_role('combobox', name='Tags').fill('moodboard'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
     check('image title, description and tag appear on the card', 'Aurora' in img_node.inner_text() and 'Moodboard reference' in img_node.inner_text() and '#moodboard' in img_node.inner_text(), img_node.inner_text())
     img_node.dblclick(); pg.wait_for_timeout(250)
     check('double-click opens the large preview dialog', pg.locator('dialog[open] img').count() == 1)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CanvasNode } from '../types/nodes'
 import { createGroup, createStickyNote } from './node-factory'
-import { orderSlides, slideRect, slideTitle, stepSlide } from './presentation'
+import { formatElapsed, hasSlideNotes, orderSlides, slideRect, slideTitle, stepSlide } from './presentation'
 
 const group = (id: string, x: number, y: number, label = ''): CanvasNode => {
   const base = createGroup({ x: 0, y: 0 }, 1)
@@ -68,5 +68,41 @@ describe('stepSlide', () => {
   it('is safe with no slides', () => {
     expect(stepSlide(0, 0, 1)).toBe(0)
     expect(stepSlide(3, 0, 'last')).toBe(0)
+  })
+})
+
+describe('orderSlides with a manual order', () => {
+  const manual = (node: CanvasNode, slide: number): CanvasNode => ({ ...node, data: { ...node.data, slide } }) as CanvasNode
+
+  it('puts manually ordered slides first by their number, then the rest in reading order', () => {
+    const nodes = [manual(group('a', 0, 0), 2), group('b', 700, 0), manual(group('c', 0, 600), 0), group('d', 700, 600)]
+    expect(ids(nodes)).toEqual(['c', 'a', 'b', 'd'])
+  })
+
+  it('breaks ties (a duplicated group) by reading order', () => {
+    const nodes = [manual(group('right', 700, 0), 1), manual(group('left', 0, 0), 1)]
+    expect(ids(nodes)).toEqual(['left', 'right'])
+  })
+
+  it('appends a newly added group after an ordered deck', () => {
+    const nodes = [manual(group('x', 900, 900), 1), manual(group('y', 800, 800), 0), group('fresh', 0, 0)]
+    expect(ids(nodes)).toEqual(['y', 'x', 'fresh'])
+  })
+})
+
+describe('hasSlideNotes and formatElapsed', () => {
+  it('detects non-blank notes only on groups', () => {
+    const withNotes = { ...group('g', 0, 0), data: { ...group('g', 0, 0).data, notes: 'Say hello' } } as CanvasNode
+    const blank = { ...group('h', 0, 0), data: { ...group('h', 0, 0).data, notes: '   ' } } as CanvasNode
+    expect(hasSlideNotes(withNotes)).toBe(true)
+    expect(hasSlideNotes(blank)).toBe(false)
+    expect(hasSlideNotes({ ...createStickyNote({ x: 0, y: 0 }, 1), id: 's' })).toBe(false)
+  })
+
+  it('formats minutes and seconds, then hours', () => {
+    expect(formatElapsed(0)).toBe('0:00')
+    expect(formatElapsed(65_900)).toBe('1:05')
+    expect(formatElapsed(3_725_000)).toBe('1:02:05')
+    expect(formatElapsed(-5)).toBe('0:00')
   })
 })

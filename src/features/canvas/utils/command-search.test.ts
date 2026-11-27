@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { filterCommands } from './command-search'
+import { arabicKeywordsFor, withArabicKeywords } from './command-keywords-ar'
+import { filterCommands, normalizeSearch } from './command-search'
 
 const commands = [
   { id: 'sticky', title: 'Add sticky note', keywords: ['card'] },
@@ -44,5 +45,33 @@ describe('filterCommands', () => {
 
   it('returns nothing when nothing matches', () => {
     expect(ids('qqq')).toEqual([])
+  })
+})
+
+describe('Arabic search', () => {
+  it('normalizes hamza forms, diacritics, tatweel, alef maqsura and ta marbuta', () => {
+    expect(normalizeSearch('إضافة')).toBe(normalizeSearch('اضافه'))
+    expect(normalizeSearch('غداً')).toBe('غدا')
+    expect(normalizeSearch('مـــرحبًا')).toBe('مرحبا')
+    expect(normalizeSearch('على')).toBe('علي')
+    expect(normalizeSearch('Hello')).toBe('hello')
+  })
+
+  it('finds a command by an Arabic synonym even without its English words', () => {
+    const list = [{ id: 'add-image', title: 'Add image…' }, { id: 'undo', title: 'Undo' }, { id: 'delete', title: 'Delete selection' }].map(withArabicKeywords)
+    expect(filterCommands(list, 'صوره').map((c) => c.id)).toEqual(['add-image'])
+    expect(filterCommands(list, 'تراجع').map((c) => c.id)).toEqual(['undo'])
+    expect(filterCommands(list, 'حذف').map((c) => c.id)).toEqual(['delete'])
+  })
+
+  it('gives generated commands (tags, snippets, workspaces) their own synonyms', () => {
+    expect(arabicKeywordsFor('tag-design')).toContain('وسم')
+    expect(arabicKeywordsFor('open-abc')).toContain('مساحة')
+    expect(arabicKeywordsFor('nothing-known')).toEqual([])
+  })
+
+  it('keeps the English keywords working next to the Arabic ones', () => {
+    const [command] = [{ id: 'add-image', title: 'Add image…', keywords: ['picture'] }].map(withArabicKeywords)
+    expect(filterCommands([command!], 'picture')).toHaveLength(1)
   })
 })

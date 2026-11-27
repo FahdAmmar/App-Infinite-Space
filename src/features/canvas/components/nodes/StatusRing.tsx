@@ -2,8 +2,9 @@ import { memo } from 'react'
 import { Check } from 'lucide-react'
 import { useCanvasStoreApi } from '@/stores/canvas-store-context'
 import type { CardStatus } from '../../types/nodes'
+import { t } from '@/i18n'
 
-const STATUS_LABELS: Record<CardStatus, string> = { none: 'No status', doing: 'In progress', done: 'Done' }
+const STATUS_LABELS: Record<CardStatus, string> = { none: t('No status'), doing: t('In progress'), done: t('Done') }
 
 /**
  * دائرة الحالة في زاوية البطاقة (مرجع Kinopio): نقرة واحدة تنقلها لا شيء ← قيد العمل ← تم.
@@ -16,8 +17,8 @@ function StatusRingImpl({ id, status }: { id: string; status: CardStatus }) {
     <button
       type="button"
       data-status={status}
-      aria-label={`Status: ${STATUS_LABELS[status]}. Activate to change.`}
-      title={`${STATUS_LABELS[status]} — click to change`}
+      aria-label={t('Status: {status}. Activate to change.', { status: STATUS_LABELS[status] })}
+      title={t('{status} — click to change', { status: STATUS_LABELS[status] })}
       className="status-ring nodrag nopan"
       onClick={(event) => {
         event.stopPropagation()

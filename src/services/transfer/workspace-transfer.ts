@@ -16,6 +16,7 @@ import {
   parsePackage,
   type PackagedImage,
 } from './workspace-package'
+import { t } from '@/i18n'
 
 const EMPTY_VIEWPORT = { x: 0, y: 0, zoom: 1 } as const
 
@@ -49,19 +50,19 @@ export async function exportWorkspace(workspace: WorkspaceMeta, deps: ExportDeps
   try {
     loaded = await deps.storage.loadCanvas(workspace.id)
   } catch (error) {
-    throw new TransferError('storage', "This workspace couldn't be read from browser storage.", { cause: error })
+    throw new TransferError('storage', t('This workspace couldn\'t be read from browser storage.'), { cause: error })
   }
   if (loaded.unreadable) {
     // لا نصدّر لوحة فارغة بدل لوحة المستخدم: يظن أن تصديره سليم وهو ليس كذلك
     throw new TransferError(
       'unreadable',
-      "This workspace's saved content can't be read, so it can't be exported. Download its recovery copy from Data & backup instead.",
+      t('This workspace\'s saved content can\'t be read, so it can\'t be exported. Download its recovery copy from Data & backup instead.'),
     )
   }
 
   const decoded = loaded.canvas
     ? deserializeCanvas(loaded.canvas, now)
-    : { nodes: [], edges: [], viewport: { ...EMPTY_VIEWPORT }, discardedCount: 0 }
+    : { nodes: [], edges: [], viewport: { ...EMPTY_VIEWPORT }, viewpoints: [], discardedCount: 0 }
 
   const images: Record<string, PackagedImage> = {}
   let missingImages = 0
@@ -76,7 +77,7 @@ export async function exportWorkspace(workspace: WorkspaceMeta, deps: ExportDeps
     encodedBytes += data.length
     // فحص مبكر قبل تجميع الملف كله في الذاكرة
     if (encodedBytes > PACKAGE_MAX_BYTES) {
-      throw new TransferError('too-large', 'This workspace has too many images to export as a single file.')
+      throw new TransferError('too-large', t('This workspace has too many images to export as a single file.'))
     }
     images[id] = { type: blob.type, data }
   }
@@ -86,12 +87,13 @@ export async function exportWorkspace(workspace: WorkspaceMeta, deps: ExportDeps
     nodes: decoded.nodes,
     edges: decoded.edges,
     viewport: decoded.viewport,
+    viewpoints: decoded.viewpoints,
     images,
     exportedAt: now,
   })
   const blob = new Blob([JSON.stringify(pkg)], { type: 'application/json' })
   if (blob.size > PACKAGE_MAX_BYTES) {
-    throw new TransferError('too-large', 'This workspace is too large to export as a single file.')
+    throw new TransferError('too-large', t('This workspace is too large to export as a single file.'))
   }
   return { blob, fileName: makeExportFileName(workspace.name, new Date(now)), imageCount: Object.keys(images).length, missingImages }
 }
@@ -118,7 +120,8 @@ function uniqueName(name: string, existing: readonly string[]): string {
 export async function commitWorkspace(
   deps: CommitDeps,
   input: WorkspaceInput,
-  canvas: Pick<DecodedCanvas, 'nodes' | 'edges' | 'viewport'>,
+  // viewpoints إلزامي عمداً: حقل اختياري هنا هو بالضبط ما أضاع المشاهد في الاستيراد أول مرة (يُنسى تمريره بلا تحذير)
+  canvas: Pick<DecodedCanvas, 'nodes' | 'edges' | 'viewport' | 'viewpoints'>,
   rollbackExtras: () => Promise<void>,
 ): Promise<WorkspaceMeta> {
   const now = deps.now?.() ?? Date.now()
@@ -133,14 +136,14 @@ export async function commitWorkspace(
   }
 
   try {
-    await deps.storage.saveCanvas(meta.id, serializeCanvas(canvas.nodes, canvas.edges, canvas.viewport))
+    await deps.storage.saveCanvas(meta.id, serializeCanvas(canvas.nodes, canvas.edges, canvas.viewport, canvas.viewpoints))
   } catch (error) {
     await rollback()
-    throw new TransferError('storage', "The workspace couldn't be saved. Browser storage may be full or blocked.", { cause: error })
+    throw new TransferError('storage', t('The workspace couldn\'t be saved. Browser storage may be full or blocked.'), { cause: error })
   }
   if (!(await deps.adopt([meta]))) {
     await rollback()
-    throw new TransferError('storage', "The workspace couldn't be added. Browser storage may be full or blocked.")
+    throw new TransferError('storage', t('The workspace couldn\'t be added. Browser storage may be full or blocked.'))
   }
   return meta
 }
@@ -190,7 +193,7 @@ export async function importWorkspaceText(text: string, deps: ImportDeps): Promi
     }
   } catch (error) {
     await removeSaved()
-    throw new TransferError('storage', "The images couldn't be saved. Browser storage may be full or blocked.", { cause: error })
+    throw new TransferError('storage', t('The images couldn\'t be saved. Browser storage may be full or blocked.'), { cause: error })
   }
 
   let missingImages = 0
@@ -203,6 +206,6 @@ export async function importWorkspaceText(text: string, deps: ImportDeps): Promi
     return { ...node, data: { ...node.data, imageId: `missing-${createId()}` } }
   })
 
-  const created = await commitWorkspace(deps, workspace, { nodes, edges: canvas.edges, viewport: canvas.viewport }, removeSaved)
+  const created = await commitWorkspace(deps, workspace, { nodes, edges: canvas.edges, viewport: canvas.viewport, viewpoints: canvas.viewpoints }, removeSaved)
   return { workspace: created, skippedItems: canvas.discardedCount, missingImages }
 }

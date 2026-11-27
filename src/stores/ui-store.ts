@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { createId } from '@/lib/id'
 import type { WorkspaceSortKey } from '@/features/workspaces/types/workspace'
 
+import { DEFAULT_LANGUAGE, isLanguage, type Language } from '@/i18n/language'
 import { isThemeMode, resolveTheme, systemPrefersDark, type Theme, type ThemeMode } from '@/lib/theme'
 
 export type { Theme, ThemeMode }
@@ -39,12 +40,18 @@ interface UiState {
   /** قائمة التحقق الأولى على اللوحة: أُغلقت يدوياً؟ (تفضيل عام لكل المساحات) */
   checklistDismissed: boolean
   workspaceSort: WorkspaceSortKey
+  /** رسم خطوط خفيفة بين البطاقات التي تربط بينها روابط [[…]] داخل النص (مشتقة وقت العرض، لا تُحفظ في اللوحة)؛ تفضيل عام */
+  showLinkEdges: boolean
   /** مؤثر الخلفية الزخرفي (Three.js) في لوحة التحكم؛ اختياري ويمكن إيقافه */
   backgroundEffect: boolean
   /** محاذاة تحريك البطاقات إلى شبكة نقاط الخلفية (تفضيل عام لكل المساحات) */
   snapToGrid: boolean
   /** تصغير الصور الكبيرة وإعادة ترميزها WebP عند إضافتها (يوفر التخزين وحجم التصدير)؛ يمكن إيقافه للاحتفاظ بالأصل */
   compressImages: boolean
+  /** لغة الواجهة؛ تغييرها يعيد تحميل الصفحة (انظر LanguageToggle) فلا يتبدّل النص وسط الجلسة */
+  language: Language
+  /** مساحة «الوارد» التي يلتقط إليها حقل الالتقاط السريع أفكارك؛ تُنشأ عند أول التقاط */
+  inboxWorkspaceId: string | null
   toasts: Toast[]
   setTheme: (theme: Theme) => void
   toggleTheme: () => void
@@ -54,9 +61,12 @@ interface UiState {
   setHighContrast: (enabled: boolean) => void
   dismissChecklist: () => void
   setWorkspaceSort: (sort: WorkspaceSortKey) => void
+  setShowLinkEdges: (enabled: boolean) => void
   setBackgroundEffect: (enabled: boolean) => void
   setSnapToGrid: (enabled: boolean) => void
   setCompressImages: (enabled: boolean) => void
+  setLanguage: (language: Language) => void
+  setInboxWorkspaceId: (id: string | null) => void
   pushToast: (kind: ToastKind, message: string, options?: ToastOptions) => void
   dismissToast: (id: string) => void
 }
@@ -76,9 +86,12 @@ export const useUiStore = create<UiState>()(
       highContrast: false,
       checklistDismissed: false,
       workspaceSort: 'modified',
+      showLinkEdges: false,
       backgroundEffect: true,
       snapToGrid: false,
       compressImages: true,
+      language: DEFAULT_LANGUAGE,
+      inboxWorkspaceId: null,
       toasts: [],
       // اختيار سمة صريحة يلغي الوضع التلقائي
       setTheme: (theme) => set({ theme, themeMode: theme }),
@@ -93,9 +106,12 @@ export const useUiStore = create<UiState>()(
       setHighContrast: (highContrast) => set({ highContrast }),
       dismissChecklist: () => set({ checklistDismissed: true }),
       setWorkspaceSort: (workspaceSort) => set({ workspaceSort }),
+      setShowLinkEdges: (showLinkEdges) => set({ showLinkEdges }),
       setBackgroundEffect: (backgroundEffect) => set({ backgroundEffect }),
       setSnapToGrid: (snapToGrid) => set({ snapToGrid }),
       setCompressImages: (compressImages) => set({ compressImages }),
+      setLanguage: (language) => set({ language }),
+      setInboxWorkspaceId: (inboxWorkspaceId) => set({ inboxWorkspaceId }),
       pushToast: (kind, message, options) =>
         set((state) => {
           const id = options?.id ?? createId()
@@ -124,9 +140,12 @@ export const useUiStore = create<UiState>()(
         highContrast: state.highContrast,
         checklistDismissed: state.checklistDismissed,
         workspaceSort: state.workspaceSort,
+        showLinkEdges: state.showLinkEdges,
         backgroundEffect: state.backgroundEffect,
         snapToGrid: state.snapToGrid,
         compressImages: state.compressImages,
+        language: state.language,
+        inboxWorkspaceId: state.inboxWorkspaceId,
       }),
       // قيم localStorage غير موثوقة: نقبل فقط القيم المعروفة ونرجع للافتراضي غير ذلك
       merge: (persisted, current) => {
@@ -136,9 +155,12 @@ export const useUiStore = create<UiState>()(
         const contrast = 'highContrast' in saved ? saved.highContrast : undefined
         const dismissed = 'checklistDismissed' in saved ? saved.checklistDismissed : undefined
         const sort = 'workspaceSort' in saved ? saved.workspaceSort : undefined
+        const linkEdges = 'showLinkEdges' in saved ? saved.showLinkEdges : undefined
         const effect = 'backgroundEffect' in saved ? saved.backgroundEffect : undefined
         const snap = 'snapToGrid' in saved ? saved.snapToGrid : undefined
         const compress = 'compressImages' in saved ? saved.compressImages : undefined
+        const language = 'language' in saved ? saved.language : undefined
+        const inbox = 'inboxWorkspaceId' in saved ? saved.inboxWorkspaceId : undefined
         const themeMode: ThemeMode = isThemeMode(savedMode) ? savedMode : theme === 'light' || theme === 'dark' ? theme : current.themeMode
         return {
           ...current,
@@ -151,9 +173,12 @@ export const useUiStore = create<UiState>()(
             typeof sort === 'string' && SORT_KEYS.includes(sort as WorkspaceSortKey)
               ? (sort as WorkspaceSortKey)
               : current.workspaceSort,
+          showLinkEdges: typeof linkEdges === 'boolean' ? linkEdges : current.showLinkEdges,
           backgroundEffect: typeof effect === 'boolean' ? effect : current.backgroundEffect,
           snapToGrid: typeof snap === 'boolean' ? snap : current.snapToGrid,
           compressImages: typeof compress === 'boolean' ? compress : current.compressImages,
+          language: isLanguage(language) ? language : current.language,
+          inboxWorkspaceId: typeof inbox === 'string' && inbox.length > 0 && inbox.length <= 100 ? inbox : null,
         }
       },
     },

@@ -11,6 +11,11 @@ describe('selectPrecache', () => {
     expect(selectPrecache(files)).toEqual(['/assets/font.woff2', '/assets/index-1.js'])
   })
 
+  it('keeps the Arabic dictionary and Cairo font out of the precache so English users never download them', () => {
+    const files = ['assets/messages-ar-Zx9.js', 'assets/arabic-font-Qq1.css', 'assets/cairo-arabic-wght-normal-Ab2.woff2', 'assets/index-1.js']
+    expect(selectPrecache(files)).toEqual(['/assets/index-1.js'])
+  })
+
   it('normalises Windows separators', () => {
     expect(selectPrecache(['assets\\x.js', 'icons\\icon-192.png'])).toEqual(['/assets/x.js', '/icons/icon-192.png'])
   })

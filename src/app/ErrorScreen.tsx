@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { buttonStyles } from '@/components/ui/button-styles'
-import { useUiStore } from '@/stores/ui-store'
-import { buildDiagnostics } from './diagnostics'
+import { collectDiagnostics } from './collect-diagnostics'
 import type { ErrorSummary } from './error-info'
+import { t } from '@/i18n'
 
 interface ErrorScreenProps extends Pick<ErrorSummary, 'title' | 'message' | 'detail'> {
   /** قابل للاستبدال في الاختبارات؛ الافتراضي إعادة تحميل الصفحة */
@@ -20,19 +20,7 @@ export function ErrorScreen({ title, message, detail, onReload }: ErrorScreenPro
   const copyDiagnostics = () => {
     let text: string
     try {
-      text = buildDiagnostics(
-        {
-          detail,
-          appVersion: __APP_VERSION__,
-          userAgent: navigator.userAgent,
-          language: navigator.language,
-          viewport: { width: window.innerWidth, height: window.innerHeight },
-          online: navigator.onLine,
-          theme: useUiStore.getState().theme,
-          now: new Date(),
-        },
-        window.location.pathname,
-      )
+      text = collectDiagnostics(detail)
     } catch {
       setCopied('failed')
       return
@@ -54,21 +42,21 @@ export function ErrorScreen({ title, message, detail, onReload }: ErrorScreenPro
             onClick={onReload ?? (() => window.location.reload())}
             className={buttonStyles({ variant: 'primary' })}
           >
-            Reload
+            {t('Reload')}
           </button>
           <a href="/" className={buttonStyles({ variant: 'secondary' })}>
-            Back to workspaces
+            {t('Back to workspaces')}
           </a>
         </div>
         <button type="button" onClick={copyDiagnostics} className="mt-4 text-sm text-muted underline underline-offset-4 hover:text-ink">
-          Copy diagnostics for a bug report
+          {t('Copy diagnostics for a bug report')}
         </button>
         <p role="status" className="mt-1 min-h-5 text-xs text-muted">
-          {copied === 'done' && 'Copied. It holds no workspace content or names.'}
-          {copied === 'failed' && 'The browser did not allow copying.'}
+          {copied === 'done' && t('Copied. It holds no workspace content or names.')}
+          {copied === 'failed' && t('The browser did not allow copying.')}
         </p>
-        <details className="mt-6 text-left text-sm text-muted">
-          <summary className="cursor-pointer text-center">Technical details</summary>
+        <details className="mt-6 text-start text-sm text-muted">
+          <summary className="cursor-pointer text-center">{t('Technical details')}</summary>
           <pre className="mt-2 overflow-x-auto rounded-xl border border-line bg-surface p-3 font-mono text-xs break-words whitespace-pre-wrap">
             {detail}
           </pre>

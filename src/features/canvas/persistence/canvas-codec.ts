@@ -1,8 +1,9 @@
 import type { Viewport } from '@xyflow/react'
 import { CANVAS_SCHEMA_VERSION, type StoredCanvas } from '@/services/persistence/storage-adapter'
-import type { CanvasEdge, CanvasEdgeData } from '../types/edges'
-import { EDGE_ARROWS, EDGE_COLOR_IDS, EDGE_CURVES, EDGE_LINE_STYLES } from '../types/edges'
-import type { BaseNodeData, CanvasNode, ChecklistItem, GroupContainer, StickyColorId } from '../types/nodes'
+import type { CanvasEdge, CanvasEdgeData, EdgeRelation } from '../types/edges'
+import { EDGE_ARROWS, EDGE_COLOR_IDS, EDGE_CURVES, EDGE_LINE_STYLES, EDGE_RELATIONS } from '../types/edges'
+import type { Viewpoint } from '../types/viewpoints'
+import type { BaseNodeData, CanvasNode, CardStatus, ChecklistItem, GroupContainer, StickyColorId } from '../types/nodes'
 import { CARD_STATUSES, IMAGE_APPEARANCES, SHAPE_KINDS, STICKY_COLOR_IDS } from '../types/nodes'
 import {
   CANVAS_LIMITS,
@@ -13,15 +14,20 @@ import {
   DESCRIPTION_MAX_LENGTH,
   EDGE_LABEL_MAX_LENGTH,
   GROUP_LABEL_MAX_LENGTH,
+  SLIDE_NOTES_MAX_LENGTH,
+  SLIDE_ORDER_MAX,
   IMAGE_LIMITS,
   MAX_TAGS,
   NODE_SIZES,
   TITLE_MAX_LENGTH,
+  VIEWPOINT_LIMITS,
   ZOOM_LIMITS,
   getResizeLimits,
 } from '../utils/constants'
 import { syncLockFlags } from '../utils/card-flags'
+import { isValidDueDate } from '../utils/due-dates'
 import { isHandleSide } from '../utils/edge-utils'
+import { COLLAPSED_GROUP_HEIGHT } from '../utils/group-collapse'
 import { parseYouTubeUrl } from '../utils/video-url'
 import { sortGroupsFirst } from '../utils/group-utils'
 import { normalizeUrl } from '../utils/link-url'
@@ -75,6 +81,8 @@ export function serializeCanvas(
   nodes: readonly CanvasNode[],
   edges: readonly CanvasEdge[],
   viewport: Viewport,
+  /** يجب تمريرها في كل قراءة-ثم-كتابة للوحة (فرز الوارد، النقل، الالتقاط)، وإلا ضاعت مشاهد المستخدم بصمت */
+  viewpoints: readonly Viewpoint[] = [],
 ): StoredCanvas {
   return {
     schemaVersion: CANVAS_SCHEMA_VERSION,
@@ -96,7 +104,36 @@ export function serializeCanvas(
       data: edge.data,
     })),
     viewport: { x: viewport.x, y: viewport.y, zoom: viewport.zoom },
+    // المصفوفة الفارغة لا تُخزَّن: لوحة بلا مشاهد تبقى بالشكل الذي كتبه الإصدار السابق (عدا رقم الصيغة)
+    ...(viewpoints.length > 0 ? { viewpoints: viewpoints.map((view) => ({ id: view.id, name: view.name, x: view.x, y: view.y, zoom: view.zoom })) } : {}),
   }
+}
+
+/** مشاهد صالحة فقط: معرّف فريد ونص قصير وأرقام ضمن النطاق، وبحد أقصى VIEWPOINT_LIMITS.max (الزائد يُعدّ تالفاً). */
+export function sanitizeViewpoints(value: unknown): { viewpoints: Viewpoint[]; discarded: number } {
+  if (!Array.isArray(value)) return { viewpoints: [], discarded: 0 }
+  const viewpoints: Viewpoint[] = []
+  const seen = new Set<string>()
+  let discarded = 0
+  for (const raw of value) {
+    const valid =
+      isRecord(raw) &&
+      typeof raw.id === 'string' && raw.id.length > 0 && raw.id.length <= 64 && !seen.has(raw.id) &&
+      isFiniteNumber(raw.x) && isFiniteNumber(raw.y) && isFiniteNumber(raw.zoom)
+    if (!valid || viewpoints.length >= VIEWPOINT_LIMITS.max) {
+      discarded += 1
+      continue
+    }
+    seen.add(raw.id as string)
+    viewpoints.push({
+      id: raw.id as string,
+      name: text(raw.name, VIEWPOINT_LIMITS.nameMaxLength).trim(),
+      x: clamp(raw.x as number, -MAX_COORDINATE, MAX_COORDINATE),
+      y: clamp(raw.y as number, -MAX_COORDINATE, MAX_COORDINATE),
+      zoom: clamp(raw.zoom as number, ZOOM_LIMITS.min, ZOOM_LIMITS.max),
+    })
+  }
+  return { viewpoints, discarded }
 }
 
 // ───────────── إعادة البناء مع التحقق ─────────────
@@ -113,6 +150,7 @@ function sanitizeBase(data: UnknownRecord, now: number, allowStatus: boolean): B
   }
   const createdAt = isFiniteNumber(data.createdAt) ? data.createdAt : now
   const status = allowStatus ? oneOf(CARD_STATUSES, data.status, 'none') : 'none'
+  const dueDate = allowStatus && isValidDueDate(data.dueDate) ? data.dueDate : null
   return {
     createdAt,
     updatedAt: isFiniteNumber(data.updatedAt) ? data.updatedAt : createdAt,
@@ -120,6 +158,7 @@ function sanitizeBase(data: UnknownRecord, now: number, allowStatus: boolean): B
     // القيم الافتراضية لا تُخزَّن: لوحة بلا حالات ولا أقفال تبقى بالشكل الذي كتبه الإصدار 1
     ...(status !== 'none' ? { status } : {}),
     ...(data.locked === true ? { locked: true } : {}),
+    ...(dueDate !== null ? { dueDate } : {}),
   }
 }
 
@@ -242,15 +281,31 @@ function sanitizeNodeContent(value: unknown, now: number): CanvasNode | null {
         ...sanitizeSize(value, 'checklist'),
         data: { ...base, title: text(data.title, TITLE_MAX_LENGTH), items: sanitizeChecklistItems(data.items) },
       }
-    case 'group':
+    case 'group': {
+      const size = sanitizeSize(value, 'group')
+      // مطوية فقط إن كان ارتفاعها الأصلي صالحاً (بدونه لا يمكن فتحها كما كانت): وإلا مجموعة مفتوحة عادية
+      const limits = getResizeLimits('group')
+      const expandedHeight = data.collapsed === true && isFiniteNumber(data.expandedHeight) ? clamp(Math.round(data.expandedHeight), limits.minHeight, limits.maxHeight) : null
       return {
         id,
         type: 'group',
         position,
-        ...sanitizeSize(value, 'group'),
+        ...size,
+        ...(expandedHeight !== null ? { height: COLLAPSED_GROUP_HEIGHT } : {}),
         dragHandle: '.group-drag-handle',
-        data: { ...base, label: text(data.label, GROUP_LABEL_MAX_LENGTH), color: stickyColor(data.color) },
+        data: {
+          ...base,
+          ...(expandedHeight !== null ? { collapsed: true, expandedHeight } : {}),
+          label: text(data.label, GROUP_LABEL_MAX_LENGTH),
+          color: stickyColor(data.color),
+          // عمود ذكي: القيمة غير الصالحة تعني مجموعة عادية (لا نخمّن حالة)
+          ...(typeof data.column === 'string' && (CARD_STATUSES as readonly string[]).includes(data.column) ? { column: data.column as CardStatus } : {}),
+          // ملاحظات المتحدث وترتيب الشريحة: اختياريان؛ القيم الفاسدة تُهمل (الترتيب يعود لترتيب القراءة)
+          ...(typeof data.notes === 'string' && data.notes.trim() !== '' ? { notes: data.notes.slice(0, SLIDE_NOTES_MAX_LENGTH) } : {}),
+          ...(Number.isInteger(data.slide) && (data.slide as number) >= 0 && (data.slide as number) <= SLIDE_ORDER_MAX ? { slide: data.slide as number } : {}),
+        },
       }
+    }
     default:
       return null
   }
@@ -282,6 +337,7 @@ function sanitizeEdgeData(value: unknown): CanvasEdgeData {
     arrow: oneOf(EDGE_ARROWS, data.arrow, DEFAULT_EDGE_DATA.arrow),
     color: oneOf(EDGE_COLOR_IDS, data.color, DEFAULT_EDGE_DATA.color),
     label: text(data.label, EDGE_LABEL_MAX_LENGTH),
+    ...(EDGE_RELATIONS.includes(data.relation as EdgeRelation) ? { relation: data.relation as EdgeRelation } : {}),
   }
 }
 
@@ -289,7 +345,9 @@ export interface DecodedCanvas {
   nodes: CanvasNode[]
   edges: CanvasEdge[]
   viewport: Viewport
-  /** عدد العناصر (عقد ووصلات) التي تعذّر استرجاعها لتلفها */
+  /** المشاهد المحفوظة (فارغة إن لم توجد) */
+  viewpoints: Viewpoint[]
+  /** عدد العناصر (عقد ووصلات ومشاهد) التي تعذّر استرجاعها لتلفها */
   discardedCount: number
 }
 
@@ -355,10 +413,14 @@ export function deserializeCanvas(stored: StoredCanvas, now: number = Date.now()
   }
   discardedCount += Math.max(0, stored.edges.length - MAX_EDGES)
 
+  const views = sanitizeViewpoints(stored.viewpoints)
+  discardedCount += views.discarded
+
   const { viewport } = stored
   return {
     nodes: sortGroupsFirst(nodes),
     edges,
+    viewpoints: views.viewpoints,
     viewport: {
       x: clamp(viewport.x, -MAX_COORDINATE, MAX_COORDINATE),
       y: clamp(viewport.y, -MAX_COORDINATE, MAX_COORDINATE),

@@ -1,15 +1,16 @@
 import type { CanvasEdge } from '../types/edges'
 import type { CanvasNode } from '../types/nodes'
+import { t } from '@/i18n'
 
 /**
  * قائمة «البدء السريع» على اللوحة: ما يجب أن يعرفه من يفتح التطبيق أول مرة، وتُشطب خطواتها وحدها
  * حين يفعلها المستخدم (تُشتق من حالة اللوحة، فلا حالة مكررة تُحفظ ولا تنفصل عن الواقع).
  */
 export const CHECKLIST_STEPS = [
-  { id: 'add', label: 'Add a card' },
-  { id: 'connect', label: 'Connect two cards' },
-  { id: 'tag', label: 'Give a card a tag' },
-  { id: 'group', label: 'Frame cards with a group' },
+  { id: 'add', label: t('Add a card') },
+  { id: 'connect', label: t('Connect two cards') },
+  { id: 'tag', label: t('Give a card a tag') },
+  { id: 'group', label: t('Frame cards with a group') },
 ] as const
 
 export type ChecklistStepId = (typeof CHECKLIST_STEPS)[number]['id']

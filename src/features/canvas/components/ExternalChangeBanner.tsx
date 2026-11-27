@@ -1,6 +1,7 @@
 import { TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { usePersistence } from '../persistence/persistence-context'
+import { t } from '@/i18n'
 
 /**
  * لافتة تعارض التبويبات: تظهر حين حفظ تبويب آخر هذه المساحة بعد أن فتحناها. الحفظ هنا موقوف تلقائياً،
@@ -18,18 +19,17 @@ export function ExternalChangeBanner() {
     >
       <TriangleAlert className="hidden size-5 shrink-0 text-danger sm:block" aria-hidden="true" />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm font-semibold">This workspace was changed in another tab.</p>
+        <p className="text-sm font-semibold">{t('This workspace was changed in another tab.')}</p>
         <p className="text-sm leading-relaxed text-muted">
-          Saving is paused here so nothing gets overwritten. Load the latest version (unsaved changes in this tab are
-          discarded), or keep this tab&apos;s version (your next save replaces the other tab&apos;s changes).
+          {t('Saving is paused here so nothing gets overwritten. Load the latest version (unsaved changes in this tab are discarded), or keep this tab\'s version (your next save replaces the other tab\'s changes).')}
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">
         <Button variant="primary" size="sm" onClick={reloadLatest}>
-          Load latest
+          {t('Load latest')}
         </Button>
         <Button variant="secondary" size="sm" onClick={keepMine}>
-          Keep this version
+          {t('Keep this version')}
         </Button>
       </div>
     </div>

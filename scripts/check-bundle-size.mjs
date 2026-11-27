@@ -4,35 +4,74 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-const assets = join(process.cwd(), 'dist', 'assets')
+const dist = join(process.cwd(), 'dist')
+const assets = join(dist, 'assets')
 if (!existsSync(assets)) {
   console.error('FAIL dist/assets is missing (run `npm run build` first)')
   process.exit(1)
 }
 
-// الحدود بالكيلوبايت المضغوط = القياس عند آخر مراجعة + هامش نحو 8%. ارفع حداً فقط بقرار واعٍ مكتوب في الـ PR.
-const BUDGETS = [
-  { name: 'entry chunk (dashboard first load)', match: /^index-.*\.js$/, maxKb: 160 },
-  { name: 'editor chunk (lazy)', match: /^WorkspaceEditorPage-.*\.js$/, maxKb: 138 },
-  { name: 'Three.js background (lazy, decorative)', match: /^createBackgroundScene-.*\.js$/, maxKb: 142 },
-  { name: 'entry CSS', match: /^index-.*\.css$/, maxKb: 14 },
-]
-// أي حزمة JavaScript أخرى (قوالب، مصانع...) صغيرة بطبيعتها؛ تجاوز هذا الحد يعني دخول شيء ثقيل حزمة جديدة
-const OTHER_MAX_KB = 30
-
 const kb = (bytes) => bytes / 1024
-let failed = 0
-for (const file of readdirSync(assets).filter((f) => /\.(js|css)$/.test(f)).sort()) {
-  const gz = kb(gzipSync(readFileSync(join(assets, file))).length)
-  const budget = BUDGETS.find((b) => b.match.test(file))
-  if (!budget && file.endsWith('.css')) continue
-  const limit = budget?.maxKb ?? OTHER_MAX_KB
-  const ok = gz <= limit
-  if (!ok) failed++
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${(budget?.name ?? 'other chunk').padEnd(42)} ${file.padEnd(44)} ${gz.toFixed(1)} KB gzip (limit ${limit})`)
+const gzipKb = (file) => kb(gzipSync(readFileSync(join(assets, file))).length)
+const files = readdirSync(assets)
+
+// ما يستورده ملف استيراداً ساكناً (from"./x.js" و import"./x.js"): هذا ما يحمّله المتصفح معه فعلاً.
+// الاستيراد الديناميكي import("./x.js") لا يطابق النمط، فيبقى تحميلاً مؤجلاً.
+function staticImports(file) {
+  const text = readFileSync(join(assets, file), 'utf8')
+  return [...text.matchAll(/(?:from|import)\s*["']\.\/([^"']+\.js)["']/g)].map((m) => m[1]).filter((name) => files.includes(name))
 }
-if (failed > 0) {
-  console.error(`\n${failed} chunk(s) over budget.`)
+function closure(start, exclude = new Set()) {
+  const seen = new Set()
+  const walk = (file) => {
+    if (seen.has(file) || exclude.has(file)) return
+    seen.add(file)
+    staticImports(file).forEach(walk)
+  }
+  walk(start)
+  return seen
+}
+const sumKb = (set) => [...set].reduce((total, file) => total + gzipKb(file), 0)
+const find = (pattern) => files.find((file) => pattern.test(file))
+
+// الحدود بالكيلوبايت المضغوط = القياس عند آخر مراجعة + هامش نحو 8%. ارفع حداً فقط بقرار واعٍ مكتوب في الـ PR.
+// ملاحظة: بعد إضافة الواجهة العربية صار البناء يقسّم المشترَك بين الصفحة الرئيسية والمحرر إلى حزم صغيرة،
+// فصار قياس ملف الدخول وحده يقلّل من الكلفة الحقيقية؛ لذلك نقيس الإغلاق الساكن (الدخول + ما يحمّله معه).
+const failures = []
+const report = (name, label, value, limit) => {
+  const ok = value <= limit
+  if (!ok) failures.push(name)
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name.padEnd(42)} ${label.padEnd(44)} ${value.toFixed(1)} KB gzip (limit ${limit})`)
+}
+
+const entry = find(/^index-.*\.js$/)
+const editor = find(/^WorkspaceEditorPage-.*\.js$/)
+const firstLoad = closure(entry)
+// الرفع من 160 إلى 170 قرار واعٍ: نظام الترجمة وزر اللغة وتغليف نحو 770 نصاً بـ t() كلّفت نحو 11 KB (+7.6%) على التحميل الأول (149.8 ← 161.2)
+report('first load (entry + static imports)', `${entry} +${firstLoad.size - 1} chunks`, sumKb(firstLoad), 170)
+// المحرر: حزمته وما يحمّله ساكناً مما ليس في التحميل الأول (xyflow المشترك مع شريحة العرض مثلاً)
+report('editor route (lazy)', `${editor} + shared`, sumKb(closure(editor, firstLoad)), 138)
+
+const named = [
+  { name: 'Three.js background (lazy, decorative)', match: /^createBackgroundScene-.*\.js$/, maxKb: 142 },
+  // الرفع من 24 إلى 26 قرار واعٍ: نحو 75 نصاً جديداً (سجل التراجع، الوصلات المصنّفة، العرض 2.0، تصدير العرض) كلّفت نحو 1.3 KB.
+  // القاموس يُحمَّل كسولاً للواجهة العربية فقط، فلا يمسّ التحميل الأول ولا حزمة المحرر.
+  { name: 'Arabic dictionary (lazy, Arabic only)', match: /^messages-ar-.*\.js$/, maxKb: 26 },
+]
+const grouped = new Set([...firstLoad, ...closure(editor, firstLoad)])
+for (const file of files.filter((f) => f.endsWith('.js')).sort()) {
+  const budget = named.find((b) => b.match.test(file))
+  if (budget) {
+    report(budget.name, file, gzipKb(file), budget.maxKb)
+  } else if (!grouped.has(file)) {
+    // أي حزمة أخرى (قوالب، مصانع، لوحات مؤجلة...) صغيرة بطبيعتها؛ تجاوز هذا الحد يعني دخول شيء ثقيل حزمة جديدة
+    report('other chunk', file, gzipKb(file), 30)
+  }
+}
+for (const file of files.filter((f) => /^index-.*\.css$/.test(f))) report('entry CSS', file, gzipKb(file), 14)
+
+if (failures.length > 0) {
+  console.error(`\n${failures.length} budget(s) exceeded.`)
   process.exit(1)
 }
 console.log('\nAll chunks within budget.')

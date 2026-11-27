@@ -1,6 +1,7 @@
 import type { PreviewRect } from '@/features/workspaces/types/workspace'
 import { PREVIEW_AREA, PREVIEW_MAX_RECTS } from '@/features/workspaces/utils/constants'
 import type { CanvasNode } from '../types/nodes'
+import { withGroupsExpanded } from '../utils/group-collapse'
 import { getAbsolutePosition, getNodeSize } from '../utils/group-utils'
 
 export interface CanvasSummary {
@@ -24,14 +25,17 @@ function estimatedSize(node: CanvasNode): { width: number; height: number } {
  * نحافظ على التناسب (مقياس واحد للمحورين) ونوسّط المحتوى في مساحة المعاينة، فتبدو المعاينة مصغّراً أميناً للوحة.
  * إن زادت العقد عن الحد نبقي المجموعات ثم الأكبر مساحة، فتبقى الصورة العامة مفهومة.
  */
-export function summarizeCanvas(nodes: readonly CanvasNode[]): CanvasSummary {
-  if (nodes.length === 0) return { nodeCount: 0, preview: [] }
+export function summarizeCanvas(stored: readonly CanvasNode[]): CanvasSummary {
+  if (stored.length === 0) return { nodeCount: 0, preview: [] }
 
+  // المعاينة تعرض المجموعات مفتوحة، كالإخراج (group-collapse.ts)
+  const nodes = withGroupsExpanded(stored)
   const byId = new Map(nodes.map((node) => [node.id, node]))
   const boxes = nodes.map((node) => {
     const { x, y } = getAbsolutePosition(node, byId)
     const { width, height } = estimatedSize(node)
-    return { kind: node.type, x, y, width, height, area: width * height }
+    const color = node.type === 'sticky' || node.type === 'shape' || node.type === 'group' ? node.data.color : undefined
+    return { kind: node.type, color, x, y, width, height, area: width * height }
   })
 
   const minX = Math.min(...boxes.map((b) => b.x))
@@ -57,6 +61,7 @@ export function summarizeCanvas(nodes: readonly CanvasNode[]): CanvasSummary {
     .sort((a, b) => Number(b.kind === 'group') - Number(a.kind === 'group'))
     .map((b) => ({
       kind: b.kind,
+      ...(b.color ? { color: b.color } : {}),
       x: unit(offsetX + (b.x - minX) * scale, PREVIEW_AREA.width),
       y: unit(offsetY + (b.y - minY) * scale, PREVIEW_AREA.height),
       w: unit(b.width * scale, PREVIEW_AREA.width),

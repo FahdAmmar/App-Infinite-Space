@@ -1,4 +1,5 @@
 import { DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH } from './constants'
+import { t } from '@/i18n'
 
 export interface WorkspaceTextErrors {
   name?: string
@@ -31,13 +32,13 @@ export function validateWorkspaceText(name: string, description: string): Worksp
   const errors: WorkspaceTextErrors = {}
 
   if (cleanName.length === 0) {
-    errors.name = 'Give your workspace a name.'
+    errors.name = t('Give your workspace a name.')
   } else if (cleanName.length > NAME_MAX_LENGTH) {
-    errors.name = `Use ${NAME_MAX_LENGTH} characters or fewer (currently ${cleanName.length}).`
+    errors.name = t('Use {max} characters or fewer (currently {count}).', { max: NAME_MAX_LENGTH, count: cleanName.length })
   }
 
   if (cleanDescription.length > DESCRIPTION_MAX_LENGTH) {
-    errors.description = `Use ${DESCRIPTION_MAX_LENGTH} characters or fewer (currently ${cleanDescription.length}).`
+    errors.description = t('Use {max} characters or fewer (currently {count}).', { max: DESCRIPTION_MAX_LENGTH, count: cleanDescription.length })
   }
 
   return {

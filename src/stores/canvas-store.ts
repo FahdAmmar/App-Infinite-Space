@@ -9,6 +9,7 @@ import {
 import { createStore, type StoreApi } from 'zustand'
 import type { CanvasEdge, CanvasEdgeData } from '@/features/canvas/types/edges'
 import type { SaveStatus } from '@/features/canvas/types/persistence'
+import type { Viewpoint } from '@/features/canvas/types/viewpoints'
 import type {
   CanvasNode,
   CanvasNodeType,
@@ -24,6 +25,14 @@ import type {
   TextCardData,
 } from '@/features/canvas/types/nodes'
 import { CANVAS_LIMITS, getResizeLimits } from '@/features/canvas/utils/constants'
+import {
+  collapsedGroupIds,
+  isCollapsedGroup,
+  isHiddenMember,
+  revealNode as revealGroupOf,
+  setAllGroupsCollapsed as collapseAllGroups,
+  setGroupsCollapsed as collapseGroups,
+} from '@/features/canvas/utils/group-collapse'
 import { checkConnection, createEdge, edgeFromConnection, isHandleSide, pickHandleSides } from '@/features/canvas/utils/edge-utils'
 import {
   reconcileAllMembership,
@@ -31,16 +40,22 @@ import {
   releaseChildren,
   sortGroupsFirst,
 } from '@/features/canvas/utils/group-utils'
-import { getStatus, isLocked, nextStatus, withLocked, withStatus } from '@/features/canvas/utils/card-flags'
+import { getStatus, isLocked, nextStatus, withDueDate, withLocked, withStatus } from '@/features/canvas/utils/card-flags'
 import { reorderLayers as reorderNodeLayers, type LayerMove } from '@/features/canvas/utils/layers'
 import { duplicateNodes } from '@/features/canvas/utils/node-factory'
+import { deleteTagFromNodes, renameTagInNodes } from '@/features/canvas/utils/tag-manage'
+import { normalizeTag } from '@/features/canvas/utils/tags'
+import type { TagGroupPlan } from '@/features/canvas/utils/tag-groups'
+import { EMPTY_NAV, goBack, goForward, recordJump as recordNavJump, type NavEntry, type NavHistory } from '@/features/canvas/utils/nav-history'
 import {
   CanvasHistory,
   classifyChange,
   deselectSnapshot,
   snapshotsEqual,
   type CanvasSnapshot,
+  type HistorySteps,
 } from './canvas-history'
+import { t } from '@/i18n'
 
 /** الحقول التي يجوز تعديلها لكل نوع عقدة (الباقي — التواريخ — تديره المخزن). */
 export interface NodePatchMap {
@@ -51,11 +66,11 @@ export interface NodePatchMap {
   checklist: Partial<Pick<ChecklistData, 'title' | 'items' | 'tags'>>
   video: Partial<Pick<VideoData, 'url' | 'title' | 'tags'>>
   shape: Partial<Pick<ShapeData, 'shape' | 'label' | 'color' | 'tags'>>
-  group: Partial<Pick<GroupData, 'label' | 'color' | 'tags'>>
+  group: Partial<Pick<GroupData, 'label' | 'color' | 'tags' | 'column' | 'notes'>>
 }
 
 /** رسالة موحّدة عند بلوغ حد اللوحة */
-export const LIMIT_REACHED = `This workspace has reached its limit of ${CANVAS_LIMITS.maxNodes.toLocaleString('en-US')} items. Delete some to add more.`
+export const LIMIT_REACHED = t('This workspace has reached its limit of {max} items. Delete some to add more.', { max: CANVAS_LIMITS.maxNodes.toLocaleString('en-US') })
 
 export type ConnectResult = { ok: true; edgeId: string } | { ok: false; reason: string }
 
@@ -89,13 +104,41 @@ export interface CanvasState {
   focusId: string | null
   /** لوحة «المخطط» (قائمة بالمجموعات والبطاقات للتنقل) مفتوحة؟ واجهة مؤقتة لا تُحفظ. */
   outlineOpen: boolean
+  /** لوحة «نظرة عامة» (تقدّم المجموعات وأعداد الحالات والبطاقات المنفردة) مفتوحة؟ تتبادل المكان مع المخطط؛ لا تُحفظ. */
+  overviewOpen: boolean
+  /** لوحة المواعيد (Timeline) مفتوحة؟ لا تُحفظ. */
+  timelineOpen: boolean
+  /** قائمة سجل التراجع مفتوحة؟ لا تُحفظ. */
+  historyOpen: boolean
+  /** نافذة ترتيب الشرائح مفتوحة؟ لا تُحفظ. */
+  slidesOpen: boolean
+  /** نافذة إدارة الوسوم (إعادة تسمية ودمج وحذف) مفتوحة؟ لا تُحفظ. */
+  tagsOpen: boolean
+  /** نافذة «نقل إلى مساحة» مفتوحة؟ لا تُحفظ. */
+  moveOpen: boolean
+  /** نافذة «المشاهد المحفوظة» مفتوحة؟ لا تُحفظ. */
+  viewpointsOpen: boolean
+  /** لوحة «مراجعة الأفكار» (أفكار منسية وبطاقات معزولة) مفتوحة؟ تتبادل المكان مع المخطط والنظرة العامة؛ لا تُحفظ. */
+  reviewOpen: boolean
+  /** لوحة المراجعة تعرض المراجعة الأسبوعية الموجّهة بدل المراجعة العادية */
+  reviewWeekly: boolean
+  /** إبراز المسار الحرج للاعتماديات على اللوحة؟ حالة عرض لا تُحفظ. */
+  criticalPathOn: boolean
   /** عرض تقديمي فعّال: معرّفات المجموعات بترتيب الشرائح والشريحة الحالية. حالة عرض فقط: لا تُحفظ ولا تدخل في التراجع. */
   presentation: { slideIds: string[]; index: number } | null
   /** شريط «بحث على اللوحة» مفتوح؟ (حالة واجهة مؤقتة، لا تُحفظ) */
   findOpen: boolean
+  /** استعلام يفتح به شريط البحث (بحث محفوظ من لوحة الأوامر)؛ nonce يتبدل مع كل فتح فيُعاد تركيب الشريط. */
+  findSeed: { query: string; nonce: number }
+  /** معرّفات البطاقات المطابقة للبحث المفتوح: تُبرز كلها على اللوحة. يملؤها شريط البحث ويفرغها عند إغلاقه؛ حالة عرض لا تُحفظ. */
+  findMatchIds: readonly string[]
+  /** سجل «رجوع/تقدّم» بين أماكن القفز (رابط، مخطط، بحث). حالة عرض فقط: لا تُحفظ ولا تدخل في التراجع. */
+  nav: NavHistory
   // ── عرض اللوحة والحفظ والتاريخ ──
   /** آخر عرض (إزاحة وتكبير) للوحة؛ يُحفظ مع المحتوى ويُستعاد عند الفتح. تغييره لا يدخل سجل التراجع. */
   viewport: Viewport
+  /** أماكن مسمّاة على اللوحة؛ تُحفظ مع اللوحة ولا تدخل سجل التراجع (تغيير العرض ليس تحريراً للمحتوى). */
+  viewpoints: Viewpoint[]
   saveStatus: SaveStatus
   canUndo: boolean
   canRedo: boolean
@@ -115,6 +158,8 @@ export interface CanvasState {
   /** يقدّم البطاقات أو يؤخّرها في الطبقات (ترتيب الرسم)؛ المجموعات تبقى خلف العناصر دائماً */
   reorderLayers: (ids: readonly string[], move: LayerMove) => void
   moveNodes: (placements: readonly { id: string; position: { x: number; y: number } }[]) => void
+  /** يضيف مجموعات «حسب الوسم» وينقل بطاقاتها إليها بخطوة تراجع واحدة. false إن تجاوز حد اللوحة. */
+  applyTagGroups: (plan: TagGroupPlan) => boolean
   updateNodeData: <K extends CanvasNodeType>(id: string, type: K, patch: NodePatchMap[K]) => void
   updateStickyNote: (id: string, patch: NodePatchMap['sticky']) => void
   updateTextCard: (id: string, patch: NodePatchMap['text']) => void
@@ -123,6 +168,7 @@ export interface CanvasState {
   /** يحذف البطاقات المعطاة؛ المقفلة تُترك (تُفكّ أقفالها أولاً). */
   removeNodes: (ids: readonly string[]) => void
   /** يضبط حالة البطاقات (لا شيء/قيد العمل/تم)؛ المجموعات تُتجاهل. خطوة تراجع واحدة. */
+  setNodesDueDate: (ids: readonly string[], dueDate: string | null) => void
   setNodesStatus: (ids: readonly string[], status: CardStatus) => void
   /** ينقل حالة بطاقة إلى التالية: لا شيء ← قيد العمل ← تم ← لا شيء */
   cycleNodeStatus: (id: string) => void
@@ -141,6 +187,8 @@ export interface CanvasState {
   /** ينقل طرف وصلة قائمة إلى عقدة أو مقبض آخر (خطوة تراجع واحدة)؛ تبقى بياناتها (اللون والنمط والتسمية) */
   reconnectEdge: (edgeId: string, connection: Connection) => ConnectResult
   clickConnect: (nodeId: string) => ClickConnectResult
+  /** يوصل بطاقتين بمعرّفيهما (من اقتراح، مثلاً) دون لمس التحديد أو الأداة. يستعمل فحص الوصلات نفسه. */
+  connectCards: (sourceId: string, targetId: string) => ConnectResult
   setConnectSource: (id: string | null) => void
   updateEdge: (id: string, patch: Partial<CanvasEdgeData>) => void
 
@@ -157,20 +205,63 @@ export interface CanvasState {
   setShortcutsOpen: (open: boolean) => void
   setPaletteOpen: (open: boolean) => void
   setTagFilter: (tag: string | null) => void
+  setTagsOpen: (open: boolean) => void
+  setMoveOpen: (open: boolean) => void
+  setReviewOpen: (open: boolean) => void
+  setReviewWeekly: (weekly: boolean) => void
+  /** يفتح لوحة المراجعة على المراجعة الأسبوعية */
+  openWeeklyReview: () => void
+  /** يعيد تسمية وسم في كل البطاقات (ويدمجه إن كان الاسم الجديد موجوداً)؛ خطوة تراجع واحدة. يعيد عدد البطاقات التي تغيّرت. */
+  renameTag: (from: string, to: string) => number
+  /** يحذف وسماً من كل البطاقات؛ خطوة تراجع واحدة. يعيد عدد البطاقات التي تغيّرت. */
+  deleteTag: (tag: string) => number
   setFocusId: (id: string | null) => void
   setOutlineOpen: (open: boolean) => void
+  setOverviewOpen: (open: boolean) => void
+  setTimelineOpen: (open: boolean) => void
+  setHistoryOpen: (open: boolean) => void
+  setSlidesOpen: (open: boolean) => void
+  /** يثبّت ترتيب الشرائح (معرّفات مجموعات بالترتيب المطلوب) بخطوة تراجع واحدة */
+  setSlideOrder: (ids: readonly string[]) => void
+  /** يمحو الترتيب اليدوي: تعود الشرائح لترتيب القراءة */
+  resetSlideOrder: () => void
+  setCriticalPathOn: (on: boolean) => void
   startPresentation: (slideIds: string[], index?: number) => void
   setSlideIndex: (index: number) => void
   endPresentation: () => void
   setFindOpen: (open: boolean) => void
+  setFindMatchIds: (ids: readonly string[]) => void
+  /** يفتح شريط البحث باستعلام جاهز ويقفز إلى أول نتيجة */
+  openFindWith: (query: string) => void
   /** يحدد هذه البطاقات فقط (ويلغي أي تحديد آخر، وتحديد الوصلات) */
   selectNodes: (ids: readonly string[]) => void
 
   setViewport: (viewport: Viewport) => void
+  /** يستبدل قائمة المشاهد؛ منطقها (إضافة، تسمية، حذف، حد أقصى) في utils/viewpoints.ts */
+  setViewpoints: (viewpoints: Viewpoint[]) => void
+  setViewpointsOpen: (open: boolean) => void
+  /** يطوي أو يفتح المجموعات المذكورة (خطوة تراجع واحدة) */
+  setGroupsCollapsed: (ids: string[], collapsed: boolean) => void
+  setAllGroupsCollapsed: (collapsed: boolean) => void
+  /** يفتح المجموعة المطوية التي تضم هذه البطاقة؛ true إن فُتحت (للقفز إلى بطاقة مخفية) */
+  revealNode: (nodeId: string) => boolean
+  /** يسجل المكان الذي نغادره قبل قفزة (يمحو «التقدّم») */
+  recordJump: (from: NavEntry) => void
+  /** يرجع خطوة: يعيد المكان الهدف (ومكانك الحالي ينتقل إلى «التقدّم») أو null إن لم يبقَ شيء */
+  navBack: (current: NavEntry) => NavEntry | null
+  navForward: (current: NavEntry) => NavEntry | null
   setSaveStatus: (status: SaveStatus) => void
   /** يتراجع عن آخر عملية. يعيد false إن لم يكن هناك ما يُتراجع عنه. */
   undo: () => boolean
   redo: () => boolean
+  /**
+   * أسماء خطوات التراجع والإعادة للقائمة (تُحسب عند الطلب). دالة الوصف تُمرَّر من لوحة السجل (المحمّلة كسولاً)
+   * كي لا تدخل منطق الأسماء والنصوص في حزمة المحرر الحرجة.
+   */
+  getHistorySteps: (describe: (before: CanvasSnapshot, after: CanvasSnapshot) => string) => HistorySteps
+  /** يتراجع عدة خطوات دفعة واحدة */
+  undoSteps: (count: number) => boolean
+  redoSteps: (count: number) => boolean
   /**
    * يجمع كل ما يحدث بين begin و end في خطوة تراجع واحدة (سحب عقدة، تغيير حجم): التغييرات الوسيطة
    * (كل حركة مؤشر) لا تُسجَّل، وعند end تُسجَّل خطوة واحدة إن تغيّر شيء فعلاً.
@@ -185,6 +276,7 @@ interface CanvasStoreOptions {
   initialNodes?: CanvasNode[]
   initialEdges?: CanvasEdge[]
   initialViewport?: Viewport
+  initialViewpoints?: Viewpoint[]
   /** حدود الحجم (تُخفَّض في الاختبارات فقط) */
   limits?: { maxNodes: number; maxEdges: number }
   minimapVisible?: boolean
@@ -283,9 +375,23 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
     tagFilter: null,
     focusId: null,
     outlineOpen: false,
+    overviewOpen: false,
+    timelineOpen: false,
+    historyOpen: false,
+    slidesOpen: false,
+    tagsOpen: false,
+    moveOpen: false,
+    viewpointsOpen: false,
+    reviewOpen: false,
+    reviewWeekly: false,
+    criticalPathOn: false,
     presentation: null,
     findOpen: false,
+    findSeed: { query: '', nonce: 0 },
+    findMatchIds: [],
+    nav: EMPTY_NAV,
     viewport: options.initialViewport ?? { x: 0, y: 0, zoom: 1 },
+    viewpoints: options.initialViewpoints ?? [],
     saveStatus: { kind: 'saved', at: null },
     canUndo: false,
     canRedo: false,
@@ -365,6 +471,24 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
         return { nodes: reconcileMembership(moved, new Set(target.keys())) }
       }),
 
+    applyTagGroups: (plan) => {
+      if (plan.groups.length === 0 || !get().canAdd(plan.groups.length)) return false
+      set((state) => {
+        const target = new Map(plan.placements.map((placement) => [placement.id, placement.position]))
+        const moved = state.nodes.map((node) => {
+          const position = target.get(node.id)
+          if (!position || isLocked(node)) return node
+          // نُخرج البطاقة من مجموعتها القديمة بموضع مطلق، وعضويتها في المجموعة الجديدة تحسبها reconcileMembership بالمركز
+          const { parentId, ...rest } = node
+          void parentId
+          return { ...rest, position: { x: position.x, y: position.y } } as CanvasNode
+        })
+        const combined = sortGroupsFirst([...moved, ...plan.groups])
+        return { nodes: reconcileMembership(combined, new Set(target.keys())) }
+      })
+      return true
+    },
+
     updateNodeData: (id, type, patch) =>
       set((state) => ({
         nodes: state.nodes.map((node) =>
@@ -386,6 +510,8 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
           const limits = getResizeLimits(node.type)
           const width = size.width === undefined ? node.width : clamp(Math.round(size.width), limits.minWidth, limits.maxWidth)
           if (node.type === 'image') return { ...node, width }
+          // ارتفاع المجموعة المطوية هو الشريط؛ الارتفاع الحقيقي يعود عند الفتح (expandedHeight)
+          if (isCollapsedGroup(node)) return { ...node, width }
           const height =
             size.height === undefined ? node.height : clamp(Math.round(size.height), limits.minHeight, limits.maxHeight)
           return { ...node, width, height }
@@ -409,6 +535,20 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
           connectSource: state.connectSource && doomed.has(state.connectSource) ? null : state.connectSource,
           previewNodeId: state.previewNodeId && doomed.has(state.previewNodeId) ? null : state.previewNodeId,
         }
+      }),
+
+    setNodesDueDate: (ids, dueDate) =>
+      set((state) => {
+        const target = new Set(ids)
+        const now = Date.now()
+        let changed = false
+        const nodes = state.nodes.map((node) => {
+          if (!target.has(node.id)) return node
+          const next = withDueDate(node, dueDate, now)
+          if (next !== node) changed = true
+          return next
+        })
+        return changed ? { nodes } : state
       }),
 
     setNodesStatus: (ids, status) =>
@@ -475,7 +615,11 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
     },
 
     selectAll: () =>
-      set((state) => ({ nodes: state.nodes.map((node) => (node.selected ? node : { ...node, selected: true })) })),
+      set((state) => {
+        // أعضاء المجموعات المطوية مخفيون: تحديدهم ثم حذفهم أو تحريكهم كان سيمسّ ما لا يراه المستخدم
+        const collapsed = collapsedGroupIds(state.nodes)
+        return { nodes: state.nodes.map((node) => (node.selected || isHiddenMember(node, collapsed) ? node : { ...node, selected: true })) }
+      }),
 
     clearSelection: () =>
       set((state) => ({
@@ -505,7 +649,7 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
     reconnectEdge: (edgeId, connection) => {
       const { nodes, edges } = get()
       const existing = edges.find((edge) => edge.id === edgeId)
-      if (!existing) return { ok: false, reason: 'That connection no longer exists.' }
+      if (!existing) return { ok: false, reason: t('That connection no longer exists.') }
       // الوصلة نفسها لا تُحسب «مكررة»: يجوز نقل طرفها إلى مقبض آخر في العقدة نفسها
       const check = checkConnection(
         nodes,
@@ -532,9 +676,9 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
     clickConnect: (nodeId) => {
       const { nodes, edges, connectSource } = get()
       const node = nodes.find((n) => n.id === nodeId)
-      if (!node) return { status: 'rejected', reason: 'That item no longer exists.' }
+      if (!node) return { status: 'rejected', reason: t('That item no longer exists.') }
       if (node.type === 'group') {
-        return { status: 'rejected', reason: 'Groups organize items and cannot be connected. Pick an item inside it.' }
+        return { status: 'rejected', reason: t('Groups organize items and cannot be connected. Pick an item inside it.') }
       }
       if (connectSource === null) {
         set({ connectSource: nodeId })
@@ -548,7 +692,7 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
       if (!check.ok) return { status: 'rejected', reason: check.reason }
       if (!get().canAdd(0, 1)) return { status: 'rejected', reason: LIMIT_REACHED }
       const source = nodes.find((n) => n.id === connectSource)
-      if (!source) return { status: 'rejected', reason: 'The first item no longer exists.' }
+      if (!source) return { status: 'rejected', reason: t('The first item no longer exists.') }
       const sides = pickHandleSides(source, node, new Map(nodes.map((n) => [n.id, n])))
       const edge = createEdge(source.id, node.id, sides.sourceHandle, sides.targetHandle)
       set((state) => ({
@@ -558,6 +702,20 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
         tool: 'select',
       }))
       return { status: 'connected', edgeId: edge.id }
+    },
+
+    connectCards: (sourceId, targetId) => {
+      const { nodes, edges } = get()
+      const check = checkConnection(nodes, edges, sourceId, targetId)
+      if (!check.ok) return check
+      if (!get().canAdd(0, 1)) return { ok: false, reason: LIMIT_REACHED }
+      const source = nodes.find((n) => n.id === sourceId)
+      const target = nodes.find((n) => n.id === targetId)
+      if (!source || !target) return { ok: false, reason: t('That item no longer exists.') }
+      const sides = pickHandleSides(source, target, new Map(nodes.map((n) => [n.id, n])))
+      const edge = createEdge(source.id, target.id, sides.sourceHandle, sides.targetHandle)
+      set((state) => ({ edges: [...state.edges, { ...edge, selected: false }] }))
+      return { ok: true, edgeId: edge.id }
     },
 
     setConnectSource: (connectSource) => set({ connectSource }),
@@ -583,8 +741,58 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
     setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
     setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
     setTagFilter: (tagFilter) => set({ tagFilter }),
+    setTagsOpen: (tagsOpen) => set({ tagsOpen }),
+    setMoveOpen: (moveOpen) => set({ moveOpen }),
+    renameTag: (from, to) => {
+      const result = renameTagInNodes(get().nodes, from, to, Date.now())
+      if (result.changed === 0) return 0
+      // إن كان فلتر الوسم يشير إلى الاسم القديم ننقله إلى الجديد كي لا يبقى الفلتر على وسم لم يعد موجوداً
+      set((state) => ({ nodes: result.nodes, tagFilter: state.tagFilter !== null && state.tagFilter.toLowerCase() === from.toLowerCase() ? normalizeTag(to) : state.tagFilter }))
+      return result.changed
+    },
+    deleteTag: (tag) => {
+      const result = deleteTagFromNodes(get().nodes, tag, Date.now())
+      if (result.changed === 0) return 0
+      set((state) => ({ nodes: result.nodes, tagFilter: state.tagFilter !== null && state.tagFilter.toLowerCase() === tag.toLowerCase() ? null : state.tagFilter }))
+      return result.changed
+    },
     setFocusId: (focusId) => set({ focusId }),
-    setOutlineOpen: (outlineOpen) => set({ outlineOpen }),
+    // المخطط والنظرة العامة والمراجعة تحتل المكان نفسه: فتح إحداها يغلق الأخريين
+    setOutlineOpen: (outlineOpen) => set(outlineOpen ? { outlineOpen, overviewOpen: false, reviewOpen: false } : { outlineOpen }),
+    setOverviewOpen: (overviewOpen) => set(overviewOpen ? { overviewOpen, outlineOpen: false, reviewOpen: false } : { overviewOpen }),
+    // الإغلاق يعيد المراجعة إلى وضعها العادي: الفتح التالي (R أو الأمر) يبدأ منها لا من الأسبوعية
+    setReviewOpen: (reviewOpen) => set(reviewOpen ? { reviewOpen, outlineOpen: false, overviewOpen: false } : { reviewOpen, reviewWeekly: false }),
+    setReviewWeekly: (reviewWeekly) => set({ reviewWeekly }),
+    openWeeklyReview: () => set({ reviewOpen: true, reviewWeekly: true, outlineOpen: false, overviewOpen: false }),
+    setTimelineOpen: (timelineOpen) => set({ timelineOpen }),
+    // القائمتان تشغلان المكان نفسه: فتح السجل يغلق المواعيد
+    setSlidesOpen: (slidesOpen) => set({ slidesOpen }),
+    setSlideOrder: (ids) =>
+      set((state) => {
+        const rank = new Map(ids.map((id, index) => [id, index]))
+        let changed = false
+        const nodes = state.nodes.map((node) => {
+          const slide = rank.get(node.id)
+          if (node.type !== 'group' || slide === undefined || node.data.slide === slide) return node
+          changed = true
+          return { ...node, data: { ...node.data, slide, updatedAt: Date.now() } }
+        })
+        return changed ? { nodes } : state
+      }),
+    resetSlideOrder: () =>
+      set((state) => {
+        let changed = false
+        const nodes = state.nodes.map((node) => {
+          if (node.type !== 'group' || node.data.slide === undefined) return node
+          changed = true
+          const data = { ...node.data }
+          delete data.slide
+          return { ...node, data: { ...data, updatedAt: Date.now() } }
+        })
+        return changed ? { nodes } : state
+      }),
+    setHistoryOpen: (historyOpen) => set(historyOpen ? { historyOpen, timelineOpen: false } : { historyOpen }),
+    setCriticalPathOn: (criticalPathOn) => set({ criticalPathOn }),
     startPresentation: (slideIds, index = 0) => {
       if (slideIds.length === 0) return
       // العرض للقراءة: نغلق ما يشتت (بحث، أداة إنشاء) ونفرّغ التحديد كي لا يظهر شريط إجراءات فوق الشريحة
@@ -599,6 +807,8 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
       ),
     endPresentation: () => set({ presentation: null }),
     setFindOpen: (findOpen) => set({ findOpen }),
+    setFindMatchIds: (findMatchIds) => set({ findMatchIds }),
+    openFindWith: (query) => set((state) => ({ findOpen: true, findSeed: { query, nonce: state.findSeed.nonce + 1 } })),
     selectNodes: (ids) =>
       set((state) => {
         const wanted = new Set(ids)
@@ -609,6 +819,37 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
       }),
 
     setViewport: (viewport) => set({ viewport }),
+    setViewpoints: (viewpoints) => set({ viewpoints }),
+    setViewpointsOpen: (viewpointsOpen) => set({ viewpointsOpen }),
+    setGroupsCollapsed: (ids, collapsed) => set((state) => {
+      const nodes = collapseGroups(state.nodes, new Set(ids), collapsed)
+      return nodes === state.nodes ? state : { nodes }
+    }),
+    setAllGroupsCollapsed: (collapsed) => set((state) => {
+      const nodes = collapseAllGroups(state.nodes, collapsed)
+      return nodes === state.nodes ? state : { nodes }
+    }),
+    revealNode: (nodeId) => {
+      const result = revealGroupOf(get().nodes, nodeId)
+      if (result.revealed) set({ nodes: result.nodes })
+      return result.revealed
+    },
+    recordJump: (from) => set((state) => {
+      const nav = recordNavJump(state.nav, from)
+      return nav === state.nav ? state : { nav }
+    }),
+    navBack: (current) => {
+      const step = goBack(get().nav, current)
+      if (!step) return null
+      set({ nav: step.history })
+      return step.target
+    },
+    navForward: (current) => {
+      const step = goForward(get().nav, current)
+      if (!step) return null
+      set({ nav: step.history })
+      return step.target
+    },
     setSaveStatus: (saveStatus) => set({ saveStatus }),
 
     undo: () => {
@@ -621,6 +862,24 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
     redo: () => {
       flushPending()
       const target = history.redo(currentSnapshot(), Date.now())
+      if (!target) return false
+      applySnapshot(target)
+      return true
+    },
+    getHistorySteps: (describe) => {
+      flushPending()
+      return history.describeSteps(currentSnapshot(), describe)
+    },
+    undoSteps: (count) => {
+      flushPending()
+      const target = history.undoMany(count, currentSnapshot(), Date.now())
+      if (!target) return false
+      applySnapshot(target)
+      return true
+    },
+    redoSteps: (count) => {
+      flushPending()
+      const target = history.redoMany(count, currentSnapshot(), Date.now())
       if (!target) return false
       applySnapshot(target)
       return true

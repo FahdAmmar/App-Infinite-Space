@@ -17,19 +17,23 @@ export interface CanvasViewport {
  * أنواع اللوحة، والتحقق الصارم يجري عند القراءة في features/canvas/persistence/canvas-codec.ts.
  */
 /**
- * إصدار صيغة اللوحة المخزَّنة. 2 = حقلا status/locked الاختياريان وأنواع بطاقات أحدث.
- * نكتب دائماً الأحدث، ونقرأ 1 و2 معاً (الإصدار 1 صالح كما هو؛ الحقول الجديدة اختيارية).
+ * إصدار صيغة اللوحة المخزَّنة. 2 = حقلا status/locked الاختياريان وأنواع بطاقات أحدث. 3 = موعد البطاقة (dueDate)،
+ * وعمود المجموعة الذكي (column)، وعلاقة الوصلة (relation: 'blocks').
+ * 4 = طيّ المجموعات (collapsed و expandedHeight في بيانات المجموعة) والمشاهد المحفوظة (viewpoints على مستوى اللوحة).
+ * نكتب دائماً الأحدث، ونقرأ 1 إلى 4 معاً (الإصدارات القديمة صالحة كما هي؛ الحقول الجديدة اختيارية).
  * سبب رفع الرقم مع أن القراءة متوافقة: نسخة أقدم من التطبيق ترفض اللوحة (فتُحفظ احتياطياً) بدل أن تقرأها وتُسقط
  * الحقول الجديدة بصمت ثم تحفظها ناقصة.
  */
-export const CANVAS_SCHEMA_VERSION = 2
-export const READABLE_CANVAS_VERSIONS: readonly number[] = [1, 2]
+export const CANVAS_SCHEMA_VERSION = 4
+export const READABLE_CANVAS_VERSIONS: readonly number[] = [1, 2, 3, 4]
 
 export interface StoredCanvas {
-  schemaVersion: 1 | 2
+  schemaVersion: 1 | 2 | 3 | 4
   nodes: unknown[]
   edges: unknown[]
   viewport: CanvasViewport
+  /** مشاهد محفوظة (أماكن مسمّاة على اللوحة)؛ الغياب = لا مشاهد. عامة (unknown) كالعقد: يتحقق منها الـ codec عند القراءة. */
+  viewpoints?: unknown[]
 }
 
 export interface LoadedWorkspaces {

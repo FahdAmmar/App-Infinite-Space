@@ -111,3 +111,28 @@ describe('parseInline', () => {
     expect(performance.now() - started).toBeLessThan(1500)
   })
 })
+
+describe('wiki links', () => {
+  it('parses [[name]] as an idea link', () => {
+    expect(parseInline('see [[Alpha card]] now')).toEqual([
+      { kind: 'text', text: 'see ' },
+      { kind: 'wiki', target: 'Alpha card' },
+      { kind: 'text', text: ' now' },
+    ])
+  })
+
+  it('works inside bold text and keeps the workspace form', () => {
+    expect(parseInline('**[[Plans/Roadmap]]**')).toEqual([{ kind: 'bold', children: [{ kind: 'wiki', target: 'Plans/Roadmap' }] }])
+  })
+
+  it('leaves empty, unclosed, multi-line and bracket-containing links as text', () => {
+    for (const source of ['[[]]', '[[   ]]', '[[open', '[[a\nb]]', '[[a[b]]']) {
+      expect(parseInline(source).some((node) => node.kind === 'wiki')).toBe(false)
+    }
+  })
+
+  it('does not parse inside code, and does not disturb normal links', () => {
+    expect(parseInline('`[[x]]`')).toEqual([{ kind: 'code', text: '[[x]]' }])
+    expect(parseInline('[a](https://a.example)')[0]?.kind).toBe('link')
+  })
+})

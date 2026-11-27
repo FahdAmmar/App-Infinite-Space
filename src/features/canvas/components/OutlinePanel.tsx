@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { FileText, Image as ImageIcon, Layers, Link as LinkIcon, ListChecks, Shapes, Video, Search, StickyNote, Type, X } from 'lucide-react'
 import { IconButton } from '@/components/ui/Button'
+import { PrintButton } from '@/components/ui/PrintButton'
 import { cn } from '@/lib/cn'
 import { useCanvasStore, useCanvasStoreApi } from '@/stores/canvas-store-context'
 import type { CanvasCommands } from '../hooks/useCanvasCommands'
 import type { CanvasNode } from '../types/nodes'
 import { findMatches } from '../utils/find'
 import { buildOutline } from '../utils/outline'
+import { t } from '@/i18n'
 
 const EMPTY_NODES: readonly CanvasNode[] = []
 
@@ -48,15 +50,17 @@ function OutlineBody({ nodes, commands, onClose }: { nodes: readonly CanvasNode[
 
   return (
     <aside
-      aria-label="Canvas outline"
+      data-print-area
+      aria-label={t('Canvas outline')}
       onKeyDown={handleKeyDown}
-      className="absolute top-[calc(4.5rem+var(--safe-top))] bottom-[calc(7rem+var(--safe-bottom))] left-[calc(0.75rem+var(--safe-left))] z-20 flex w-72 flex-col rounded-2xl border border-line bg-surface/95 shadow-pop backdrop-blur-md max-sm:right-3 max-sm:w-auto sm:left-[4.5rem]"
+      className="absolute top-[calc(4.5rem+var(--safe-top))] bottom-[calc(7rem+var(--safe-bottom))] start-[calc(0.75rem+var(--safe-left))] z-20 flex w-72 flex-col rounded-2xl border border-line bg-surface/95 shadow-pop backdrop-blur-md max-sm:end-3 max-sm:w-auto sm:start-[4.5rem]"
     >
       <div className="flex items-center justify-between gap-2 px-3 pt-2.5">
         <h2 className="text-sm font-semibold">
-          Outline <span className="ml-1 font-mono text-xs font-normal text-muted">{entries.length}</span>
+          {t('Outline')} <span className="ms-1 font-mono text-xs font-normal text-muted">{entries.length}</span>
         </h2>
-        <IconButton label="Close outline (Esc)" onClick={onClose} className="size-8">
+        <PrintButton title={document.title} />
+        <IconButton label={t('Close outline (Esc)')} onClick={onClose} className="size-8">
           <X className="size-4" aria-hidden="true" />
         </IconButton>
       </div>
@@ -67,8 +71,8 @@ function OutlineBody({ nodes, commands, onClose }: { nodes: readonly CanvasNode[
           type="text"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-label="Filter the outline"
-          placeholder="Filter…"
+          aria-label={t('Filter the outline')}
+          placeholder={t('Filter…')}
           dir="auto"
           autoComplete="off"
           className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
@@ -76,7 +80,7 @@ function OutlineBody({ nodes, commands, onClose }: { nodes: readonly CanvasNode[
       </div>
       {shown.length === 0 ? (
         <p role="status" className="px-4 py-6 text-center text-sm text-muted">
-          {entries.length === 0 ? 'The canvas is empty.' : 'Nothing matches.'}
+          {entries.length === 0 ? t('The canvas is empty.') : t('Nothing matches.')}
         </p>
       ) : (
         <ul className="mt-2 min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
@@ -89,8 +93,8 @@ function OutlineBody({ nodes, commands, onClose }: { nodes: readonly CanvasNode[
                   onClick={() => commands.focusNode(entry.id)}
                   aria-current={selected.has(entry.id) ? 'true' : undefined}
                   className={cn(
-                    'flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
-                    entry.depth === 1 && query.trim() === '' && 'pl-7',
+                    'flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-start text-sm transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+                    entry.depth === 1 && query.trim() === '' && 'ps-7',
                     selected.has(entry.id) && 'bg-raised font-medium',
                   )}
                 >

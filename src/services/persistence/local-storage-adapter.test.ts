@@ -74,6 +74,14 @@ describe('sanitizeWorkspace', () => {
     expect(result?.preview).toEqual([{ x: 1, y: 0, w: 0.2, h: 0.2, kind: 'image' }])
   })
 
+  it('keeps a known preview color and drops an unknown one without dropping the rect', () => {
+    const result = sanitizeWorkspace({ ...valid, preview: [{ x: 0.1, y: 0.1, w: 0.2, h: 0.2, kind: 'sticky', color: 'pink' }, { x: 0.3, y: 0.1, w: 0.2, h: 0.2, kind: 'sticky', color: 'javascript:alert(1)' }] }, 0)
+    expect(result?.preview).toEqual([
+      { x: 0.1, y: 0.1, w: 0.2, h: 0.2, kind: 'sticky', color: 'pink' },
+      { x: 0.3, y: 0.1, w: 0.2, h: 0.2, kind: 'sticky' },
+    ])
+  })
+
   it('keeps the preview kinds of the newer card types', () => {
     const kinds = ['checklist', 'shape', 'video']
     const result = sanitizeWorkspace({ ...valid, preview: kinds.map((kind) => ({ x: 0.1, y: 0.1, w: 0.2, h: 0.2, kind })) }, 0)

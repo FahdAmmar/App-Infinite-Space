@@ -1,6 +1,8 @@
 import { memo, useMemo, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import { parseMarkdown, type Block, type Inline } from '../../utils/markdown'
+import { t } from '@/i18n'
+import { WikiChip } from './WikiChip'
 
 function renderInline(nodes: readonly Inline[]): ReactNode {
   return nodes.map((node, index) => {
@@ -17,6 +19,8 @@ function renderInline(nodes: readonly Inline[]): ReactNode {
             {node.text}
           </code>
         )
+      case 'wiki':
+        return <WikiChip key={index} target={node.target} />
       case 'link':
         return (
           <a
@@ -65,7 +69,7 @@ function renderBlock(block: Block, index: number): ReactNode {
                   type="checkbox"
                   checked={item.task === 'done'}
                   disabled
-                  aria-label={item.task === 'done' ? 'Done' : 'Not done'}
+                  aria-label={item.task === 'done' ? t('Done') : t('Not done')}
                   className="me-1.5 -ms-5 size-3.5 translate-y-0.5 accent-current"
                 />
               )}

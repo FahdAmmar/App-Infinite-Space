@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { cn } from '@/lib/cn'
 import { clampMenuPosition, menuSize, type MenuActionId, type MenuEntry } from '../utils/context-menu'
+import { t } from '@/i18n'
 
 interface ContextMenuViewProps {
   entries: readonly MenuEntry[]
@@ -61,7 +62,7 @@ export function ContextMenuView({ entries, point, onSelect, onClose }: ContextMe
     <div
       ref={rootRef}
       role="menu"
-      aria-label="Canvas actions"
+      aria-label={t('Canvas actions')}
       onKeyDown={handleKeyDown}
       onContextMenu={(event) => event.preventDefault()}
       style={{ left: position.x, top: position.y }}
@@ -78,7 +79,7 @@ export function ContextMenuView({ entries, point, onSelect, onClose }: ContextMe
             disabled={entry.disabled}
             onClick={() => onSelect(entry.id)}
             className={cn(
-              'flex h-9 w-full items-center justify-between gap-4 rounded-xl px-3 text-left text-sm outline-none transition-colors',
+              'flex h-9 w-full items-center justify-between gap-4 rounded-xl px-3 text-start text-sm outline-none transition-colors',
               'hover:bg-raised focus-visible:bg-raised focus-visible:ring-2 focus-visible:ring-accent',
               entry.danger ? 'text-danger' : 'text-ink',
               entry.disabled && 'cursor-not-allowed opacity-40 hover:bg-transparent',

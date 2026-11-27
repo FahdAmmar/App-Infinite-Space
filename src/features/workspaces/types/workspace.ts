@@ -19,6 +19,10 @@ export const WORKSPACE_ICON_IDS = [
 ] as const
 export type WorkspaceIconId = (typeof WORKSPACE_ICON_IDS)[number]
 
+/** ألوان البطاقات الملوّنة (نفس معرّفات الملاصق)، تُحفظ في المعاينة كي تُرسم المصغّرة بألوان اللوحة الحقيقية */
+export const PREVIEW_COLORS = ['yellow', 'blue', 'green', 'pink', 'purple', 'neutral', 'orange', 'red'] as const
+export type PreviewColor = (typeof PREVIEW_COLORS)[number]
+
 export type PreviewKind = 'sticky' | 'text' | 'image' | 'link' | 'checklist' | 'shape' | 'video' | 'group'
 
 /**
@@ -31,6 +35,8 @@ export interface PreviewRect {
   w: number
   h: number
   kind: PreviewKind
+  /** لون البطاقة إن كانت ملوّنة (ملصق/شكل/مجموعة)؛ الغياب = لون المساحة (بيانات الإصدارات السابقة) */
+  color?: PreviewColor
 }
 
 /** بيانات تعريف المساحة (ما تحتاجه لوحة التحكم فقط، دون العقد والروابط). */
@@ -46,6 +52,18 @@ export interface WorkspaceMeta {
   lastOpenedAt: number | null
   nodeCount: number
   preview: PreviewRect[]
+  /** مثبّتة في أعلى لوحة التحكم مهما كان الترتيب؛ غيابها = غير مثبّتة (بيانات الإصدارات السابقة) */
+  pinned?: boolean
+  /**
+   * وقت نقل المساحة إلى سلة المحذوفات؛ غيابه = مساحة عادية (بيانات الإصدارات السابقة). المساحة في السلة تبقى لوحتها وصورها
+   * محفوظة (فيراها تنظيف الصور مرجعاً مستعملاً) حتى تُسترجع أو تنقضي مهلة الاحتفاظ.
+   */
+  deletedAt?: number
+  /**
+   * معرّف المساحة التي هذه نقطة استرجاع (لقطة) منها. اللقطة نسخة كاملة من لوحتها محفوظة كمساحة مخفية: لا تظهر في لوحة التحكم
+   * ولا في النسخ الاحتياطي، لكنها تُحفظ مع القائمة فيراها تنظيف الصور مرجعاً مستعملاً. الغياب = مساحة عادية.
+   */
+  snapshotOf?: string
 }
 
 /** ما يختاره المستخدم عند إنشاء مساحة أو تعديلها. */

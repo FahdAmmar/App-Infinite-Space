@@ -50,17 +50,19 @@ with sync_playwright() as p:
         check(f'dialog submit button is visible without scrolling ({label})', 0 < b['y'] and b['y'] + b['height'] <= vh + 1, f"y={b['y']:.0f} h={b['height']:.0f} vh={vh}")
         ctx.close()
 
-    # ---------- حالة البداية: قوالب بنقرة واحدة، بلا توست ----------
+    # ---------- حالة البداية: إنشاء مساحة فارغة، بلا قوالب وبلا توست ----------
     ctx = new_context(browser)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto(URL); pg.wait_for_selector('h1')
     heading = box(pg.get_by_role('heading', name='Your workspaces'))
     card = box(pg.get_by_role('heading', name='Start your first workspace'))
     check('empty state is left-aligned with the page heading', abs(heading['x'] - (card['x'] - 40)) < 80, f"heading x={heading['x']:.0f}, card text x={card['x']:.0f}")
-    check('empty state lists the five templates', all(pg.get_by_role('button', name=n, exact=True).count() == 1 for n in ('Mind map', 'Kanban', 'SWOT', 'Retrospective', 'Roadmap')))
-    pg.get_by_role('button', name='SWOT', exact=True).click()
+    check('empty state offers one create button and no template shortcuts', pg.get_by_role('button', name='Create workspace').count() >= 1 and all(pg.get_by_role('button', name=n, exact=True).count() == 0 for n in ('Mind map', 'Kanban', 'SWOT', 'Retrospective', 'Roadmap')))
+    pg.get_by_role('button', name='Create workspace').first.click(); pg.wait_for_timeout(250)
+    pg.locator('dialog[open]').get_by_label('Name', exact=True).fill('First workspace')
+    pg.locator('dialog[open]').get_by_role('button', name='Create workspace').click()
     pg.wait_for_url('**/w/**'); pg.wait_for_selector('.react-flow'); pg.wait_for_timeout(800)
-    check('one click on a template opens a populated canvas', pg.locator('.react-flow__node').count() >= 4, f"nodes={pg.locator('.react-flow__node').count()}")
+    check('creating the first workspace opens an empty canvas', pg.locator('.react-flow__node').count() == 0, f"nodes={pg.locator('.react-flow__node').count()}")
     check('no redundant "Created ..." toast after navigating', pg.get_by_text('Created “').count() == 0)
     ctx.close()
 
@@ -100,8 +102,14 @@ with sync_playwright() as p:
     check('service worker is active', ready is True)
     pg.reload(); pg.wait_for_selector('h1')
     check('page is controlled by the service worker', pg.evaluate('!!navigator.serviceWorker.controller'))
-    pg.get_by_role('button', name='Kanban', exact=True).click()
+    pg.get_by_role('button', name='Create workspace').first.click(); pg.wait_for_timeout(250)
+    pg.locator('dialog[open]').get_by_label('Name', exact=True).fill('Offline board')
+    pg.locator('dialog[open]').get_by_role('button', name='Create workspace').click()
     pg.wait_for_url('**/w/**'); pg.wait_for_selector('.react-flow'); pg.wait_for_timeout(800)
+    # لوحة فارغة: نضيف ثلاث بطاقات بنقر مزدوج، ثم ننتظر الحفظ التلقائي قبل قطع الاتصال
+    for x, text in ((500, 'One'), (800, 'Two'), (1100, 'Three')):
+        pg.mouse.dblclick(x, 400); pg.wait_for_timeout(200); pg.keyboard.type(text); pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
+    pg.wait_for_timeout(1500)
     editor_url = pg.url
     ctx.set_offline(True)
     pg.evaluate("window.dispatchEvent(new Event('offline'))"); pg.wait_for_timeout(300)

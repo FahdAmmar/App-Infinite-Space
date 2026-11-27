@@ -6,6 +6,7 @@ import type { StorageAdapter } from '@/services/persistence/storage-adapter'
 import { TransferError } from './transfer-error'
 import { buildViewerData, buildViewerHtml } from './standalone-viewer'
 import { makeExportFileName, PACKAGE_FILE_SUFFIX } from './workspace-package'
+import { t } from '@/i18n'
 
 /** سقف حجم الملف المستقل: صفحة أكبر من هذا تبطئ المتصفح عند الفتح، والتصدير الكامل (JSON) هو البديل. */
 export const VIEWER_MAX_BYTES = 64 * 1024 * 1024
@@ -36,12 +37,12 @@ export async function exportStandaloneViewer(workspace: WorkspaceMeta, deps: Vie
   try {
     loaded = await deps.storage.loadCanvas(workspace.id)
   } catch (error) {
-    throw new TransferError('storage', "This workspace couldn't be read from browser storage.", { cause: error })
+    throw new TransferError('storage', t('This workspace couldn\'t be read from browser storage.'), { cause: error })
   }
   if (loaded.unreadable) {
     throw new TransferError(
       'unreadable',
-      "This workspace's saved content can't be read, so it can't be exported. Download its recovery copy from Data & backup instead.",
+      t('This workspace\'s saved content can\'t be read, so it can\'t be exported. Download its recovery copy from Data & backup instead.'),
     )
   }
   const decoded = loaded.canvas ? deserializeCanvas(loaded.canvas, now) : { nodes: [], edges: [] }
@@ -55,7 +56,7 @@ export async function exportStandaloneViewer(workspace: WorkspaceMeta, deps: Vie
     const data = await blobToBase64(blob)
     bytes += data.length
     if (bytes > VIEWER_MAX_BYTES) {
-      throw new TransferError('too-large', 'This workspace has too many images for a single HTML file. Use Export (JSON) instead.')
+      throw new TransferError('too-large', t('This workspace has too many images for a single HTML file. Use Export (JSON) instead.'))
     }
     images[id] = `data:${blob.type};base64,${data}`
   }

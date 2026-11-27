@@ -39,8 +39,9 @@ export function sortWorkspaces(
         return nameCollator.compare(a.name, b.name)
     }
   }
+  // المثبّتة أولاً مهما كان الترتيب المختار؛ داخل كل مجموعة يُطبَّق الترتيب المختار
   return [...workspaces].sort(
-    (a, b) => compare(a, b) || b.createdAt - a.createdAt || a.id.localeCompare(b.id),
+    (a, b) => Number(b.pinned === true) - Number(a.pinned === true) || compare(a, b) || b.createdAt - a.createdAt || a.id.localeCompare(b.id),
   )
 }
 

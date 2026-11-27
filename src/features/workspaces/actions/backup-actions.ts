@@ -14,6 +14,7 @@ import { useBackupStore } from '@/stores/backup-store'
 import { useUiStore } from '@/stores/ui-store'
 import { useWorkspaceStore } from '@/stores/workspace-store'
 import type { WorkspaceMeta } from '../types/workspace'
+import { t, tn } from '@/i18n'
 
 /**
  * النسخ الاحتياطي كما تراه الواجهة. بياناتنا كلها في المتصفح، فهذا خط الدفاع الوحيد ضد مسح بيانات الموقع أو تلف القرص.
@@ -25,7 +26,6 @@ import type { WorkspaceMeta } from '../types/workspace'
 type DirectoryPicker = (options?: { mode?: 'readwrite' }) => Promise<DirectoryHandleLike>
 
 const toast = (kind: 'success' | 'error' | 'info', message: string): void => useUiStore.getState().pushToast(kind, message)
-const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`
 
 export function isFolderBackupSupported(): boolean {
   return typeof (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker === 'function'
@@ -37,10 +37,10 @@ const allWorkspaces = (): WorkspaceMeta[] => useWorkspaceStore.getState().worksp
 function report(result: FolderBackupResult, folderName: string): boolean {
   const { written, failed } = result
   if (failed.length === 0) {
-    toast('success', `Backed up ${plural(written.length, 'workspace')} to “${folderName}”.`)
+    toast('success', tn(written.length, 'Backed up 1 workspace to “{folder}”.', 'Backed up {count} workspaces to “{folder}”.', { folder: folderName }))
     return true
   }
-  toast('error', `${plural(failed.length, 'workspace')} couldn't be backed up (${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''}).`)
+  toast('error', tn(failed.length, '1 workspace couldn\'t be backed up ({names}).', '{count} workspaces couldn\'t be backed up ({names}).', { names: `${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''}` }))
   return false
 }
 
@@ -68,7 +68,7 @@ export async function chooseBackupFolder(): Promise<boolean> {
   try {
     const handle = await picker({ mode: 'readwrite' })
     if (!(await requestWritePermission(handle))) {
-      toast('error', "Permission to write to that folder wasn't granted.")
+      toast('error', t('Permission to write to that folder wasn\'t granted.'))
       return false
     }
     await folderHandleStore.save(handle)
@@ -80,7 +80,7 @@ export async function chooseBackupFolder(): Promise<boolean> {
     return true
   } catch (error) {
     // إغلاق المنتقي دون اختيار (AbortError) ليس خطأ
-    if (!(error instanceof DOMException && error.name === 'AbortError')) toast('error', "That folder couldn't be used for backups.")
+    if (!(error instanceof DOMException && error.name === 'AbortError')) toast('error', t('That folder couldn\'t be used for backups.'))
     return false
   }
 }
@@ -89,7 +89,7 @@ export async function chooseBackupFolder(): Promise<boolean> {
 export async function reconnectBackupFolder(): Promise<boolean> {
   const handle = await folderHandleStore.load()
   if (!handle || !(await requestWritePermission(handle))) {
-    toast('error', "The backup folder couldn't be reconnected. Choose it again.")
+    toast('error', t('The backup folder couldn\'t be reconnected. Choose it again.'))
     return false
   }
   useBackupStore.getState().setFolderStatus('ready')
@@ -100,13 +100,13 @@ export async function reconnectBackupFolder(): Promise<boolean> {
 export async function disconnectBackupFolder(): Promise<void> {
   await folderHandleStore.clear()
   useBackupStore.getState().setFolder(null)
-  toast('info', 'Backup folder disconnected. Files already saved there are left untouched.')
+  toast('info', t('Backup folder disconnected. Files already saved there are left untouched.'))
 }
 
 /** نسخة كاملة الآن: إلى المجلد إن كان جاهزاً، وإلا تنزيل ملف لكل مساحة. */
 export async function backupNow(): Promise<void> {
   const workspaces = allWorkspaces()
-  if (workspaces.length === 0) return toast('info', 'There is nothing to back up yet.')
+  if (workspaces.length === 0) return toast('info', t('There is nothing to back up yet.'))
   if (useBackupStore.getState().folderStatus === 'ready') {
     const handle = await folderHandleStore.load()
     if (handle) {
@@ -127,9 +127,9 @@ export async function backupNow(): Promise<void> {
   }
   if (saved === workspaces.length) {
     useBackupStore.getState().recordBackup(Date.now())
-    toast('success', `Downloaded ${plural(saved, 'backup file')}.`)
+    toast('success', tn(saved, 'Downloaded 1 backup file.', 'Downloaded {count} backup files.'))
   } else {
-    toast('error', `Only ${saved} of ${workspaces.length} workspaces could be downloaded.`)
+    toast('error', t('Only {saved} of {total} workspaces could be downloaded.', { saved, total: workspaces.length }))
   }
 }
 

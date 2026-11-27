@@ -11,6 +11,7 @@ import type { CanvasCommands } from '../hooks/useCanvasCommands'
 import { STICKY_COLORS } from '../utils/constants'
 import { computeToolbarShift, type Box } from '../utils/toolbar-position'
 import { ArrangeButtons } from './ArrangeButtons'
+import { t } from '@/i18n'
 
 // top: تحت شريط العنوان العائم (حوالي 4rem). offset يطابق offset الممرَّر إلى NodeToolbar أدناه
 const TOOLBAR_SAFE_AREA = { gap: 8, top: 72, offset: 16 }
@@ -79,12 +80,12 @@ export function SelectionToolbar({ commands }: { commands: CanvasCommands }) {
       <div
         ref={barRef}
         role="toolbar"
-        aria-label={plural ? `Actions for ${ids.length} selected items` : 'Actions for the selected item'}
+        aria-label={plural ? t('Actions for {count} selected items', { count: ids.length }) : t('Actions for the selected item')}
         className="nodrag nopan flex max-w-[92vw] flex-wrap items-center justify-center gap-1 rounded-2xl border border-line bg-raised p-1.5 shadow-pop"
       >
         {colorable && (
           <>
-            <div role="group" aria-label="Note color" className="flex items-center gap-1 px-1">
+            <div role="group" aria-label={t('Note color')} className="flex items-center gap-1 px-1">
               {STICKY_COLOR_IDS.map((colorId) => (
                 <button
                   key={colorId}
@@ -110,20 +111,20 @@ export function SelectionToolbar({ commands }: { commands: CanvasCommands }) {
         )}
         {plural && <ArrangeButtons />}
         {single && single.type !== 'group' && (
-          <IconButton label="Connect to another item (C)" onClick={() => commands.startConnectFrom(single.id)} className="size-9">
+          <IconButton label={t('Connect to another item (C)')} onClick={() => commands.startConnectFrom(single.id)} className="size-9">
             <Spline className="size-4" aria-hidden="true" />
           </IconButton>
         )}
-        <IconButton label="Bring to front (])" onClick={() => api.getState().reorderLayers(ids, 'front')} className="size-9">
+        <IconButton label={t('Bring to front (])')} onClick={() => api.getState().reorderLayers(ids, 'front')} className="size-9">
           <BringToFront className="size-4" aria-hidden="true" />
         </IconButton>
-        <IconButton label="Send to back ([)" onClick={() => api.getState().reorderLayers(ids, 'back')} className="size-9">
+        <IconButton label={t('Send to back ([)')} onClick={() => api.getState().reorderLayers(ids, 'back')} className="size-9">
           <SendToBack className="size-4" aria-hidden="true" />
         </IconButton>
-        <IconButton label="Duplicate (Ctrl/⌘+D)" onClick={commands.duplicateSelection} className="size-9">
+        <IconButton label={t('Duplicate (Ctrl/⌘+D)')} onClick={commands.duplicateSelection} className="size-9">
           <Copy className="size-4" aria-hidden="true" />
         </IconButton>
-        <IconButton label="Delete (Del)" onClick={commands.deleteSelection} className="size-9 hover:text-danger">
+        <IconButton label={t('Delete (Del)')} onClick={commands.deleteSelection} className="size-9 hover:text-danger">
           <Trash2 className="size-4" aria-hidden="true" />
         </IconButton>
       </div>

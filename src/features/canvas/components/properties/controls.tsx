@@ -1,9 +1,14 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { useCanvasStore } from '@/stores/canvas-store-context'
+import { collectTags } from '../../utils/tag-filter'
 import { MAX_TAGS, TAG_MAX_LENGTH } from '../../utils/constants'
+import { isValidDueDate, todayKey } from '../../utils/due-dates'
+import { parseNaturalDate } from '../../utils/natural-date'
 import { addTag, removeTag } from '../../utils/tags'
+import { t } from '@/i18n'
 
 const FIELD =
   'w-full rounded-lg border border-line bg-bg px-2.5 py-1.5 text-sm text-ink outline-none transition-colors placeholder:text-muted focus:border-accent aria-[invalid=true]:border-danger'
@@ -176,6 +181,83 @@ export function NumberField({ label, value, min, max, onCommit, disabled }: Numb
   )
 }
 
+/**
+ * حقل تاريخ. ننقل إلى الخارج التواريخ الصالحة فقط: أثناء كتابة جزء من التاريخ يُصدر المتصفح قيمة فارغة،
+ * ولو عاملناها «مسحاً» لانمحى الموعد وأنت تعدّل يومه. المسح له زر صريح.
+ */
+export function DateField({ label, value, onChange }: { label: string; value: string | null; onChange: (value: string | null) => void }) {
+  const id = useId()
+  const typedId = useId()
+  const [typed, setTyped] = useState('')
+  const [unread, setUnread] = useState(false)
+  /** يقرأ عبارة مثل «الجمعة القادم» أو "in 2 weeks"؛ العبارة غير المفهومة تُبلَّغ ولا تغيّر شيئاً */
+  const applyTyped = () => {
+    if (typed.trim() === '') return
+    const parsed = parseNaturalDate(typed, todayKey())
+    setUnread(parsed === null)
+    if (parsed === null) return
+    onChange(parsed.date)
+    setTyped('')
+  }
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-xs text-muted">
+        {label}
+      </label>
+      <div className="flex items-center gap-2">
+        <input
+          id={id}
+          type="date"
+          min="1970-01-01"
+          max="2200-12-31"
+          value={value ?? ''}
+          onChange={(event) => {
+            if (isValidDueDate(event.target.value)) onChange(event.target.value)
+          }}
+          className={cn(FIELD, 'min-w-0 flex-1')}
+        />
+        {value !== null && (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className="h-9 shrink-0 rounded-lg border border-line px-2.5 text-xs text-muted transition-colors hover:bg-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            {t('Clear')}
+          </button>
+        )}
+      </div>
+      <label htmlFor={typedId} className="sr-only">
+        {t('Type a date in words')}
+      </label>
+      <input
+        id={typedId}
+        value={typed}
+        onChange={(event) => {
+          setTyped(event.target.value)
+          setUnread(false)
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            applyTyped()
+          }
+        }}
+        onBlur={applyTyped}
+        placeholder={t('or type: tomorrow, next Friday, in 2 weeks')}
+        dir="auto"
+        autoComplete="off"
+        aria-invalid={unread}
+        className={cn(FIELD, 'w-full')}
+      />
+      {unread && (
+        <p role="alert" className="text-xs text-danger">
+          {t('Couldn’t read that date. Try “tomorrow”, “next Friday” or “2026-12-24”.')}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function ReadOnlyValue({ label, value }: { label: string; value: string }) {
   return (
     <div className="space-y-1">
@@ -273,8 +355,27 @@ export function Segmented<T extends string>({
 }
 
 /** محرر الوسوم: Enter أو فاصلة يضيف، والزر × يحذف. القواعد في utils/tags.ts. */
+/** وسوم المساحة الموجودة، تُقترح عند الكتابة (datalist أصلي: لا تركيز مسروق ولا مكتبة) دون ما تحمله البطاقة أصلاً. */
+function TagSuggestions({ id, used }: { id: string; used: readonly string[] }) {
+  const nodes = useCanvasStore((state) => state.nodes)
+  const options = useMemo(() => {
+    const have = new Set(used.map((tag) => tag.toLowerCase()))
+    return collectTags(nodes)
+      .filter((entry) => !have.has(entry.tag.toLowerCase()))
+      .slice(0, 30)
+  }, [nodes, used])
+  return (
+    <datalist id={id}>
+      {options.map((entry) => (
+        <option key={entry.tag} value={entry.tag} />
+      ))}
+    </datalist>
+  )
+}
+
 export function TagEditor({ tags, onChange }: { tags: readonly string[]; onChange: (tags: string[]) => void }) {
   const id = useId()
+  const listId = useId()
   const [draft, setDraft] = useState('')
   const full = tags.length >= MAX_TAGS
 
@@ -287,19 +388,19 @@ export function TagEditor({ tags, onChange }: { tags: readonly string[]; onChang
   return (
     <div className="space-y-2">
       <label htmlFor={id} className="block text-xs text-muted">
-        Tags ({tags.length}/{MAX_TAGS})
+        {t('Tags ({count}/{max})', { count: tags.length, max: MAX_TAGS })}
       </label>
       {tags.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {tags.map((tag) => (
-            <li key={tag} className="flex items-center gap-1 rounded-full bg-raised py-0.5 pr-1 pl-2.5 text-xs text-ink">
+            <li key={tag} className="flex items-center gap-1 rounded-full bg-raised py-0.5 pe-1 ps-2.5 text-xs text-ink">
               <span dir="auto" className="max-w-32 truncate">
                 #{tag}
               </span>
               <button
                 type="button"
                 data-compact
-                aria-label={`Remove tag ${tag}`}
+                aria-label={t('Remove tag {tag}', { tag })}
                 onClick={() => onChange(removeTag(tags, tag))}
                 className="grid size-5 place-items-center rounded-full text-muted transition-colors hover:bg-bg hover:text-ink"
               >
@@ -311,10 +412,11 @@ export function TagEditor({ tags, onChange }: { tags: readonly string[]; onChang
       )}
       <input
         id={id}
+        list={listId}
         value={draft}
         disabled={full}
         maxLength={TAG_MAX_LENGTH}
-        placeholder={full ? 'Tag limit reached' : 'Add a tag, then press Enter'}
+        placeholder={full ? t('Tag limit reached') : t('Add a tag, then press Enter')}
         dir="auto"
         autoComplete="off"
         onChange={(event) => setDraft(event.target.value)}
@@ -330,6 +432,7 @@ export function TagEditor({ tags, onChange }: { tags: readonly string[]; onChang
         }}
         className={cn(FIELD, 'disabled:opacity-50')}
       />
+      <TagSuggestions id={listId} used={tags} />
     </div>
   )
 }

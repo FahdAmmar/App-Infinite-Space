@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { FileText, Image as ImageIcon, Layers, Link as LinkIcon, ListChecks, Shapes, Video, StickyNote, Type } from 'lucide-react'
 import { buildCardLink } from '@/features/canvas/utils/card-link'
 import type { CardHit } from '../utils/card-search'
+import { t, tRich } from '@/i18n'
 
 const KIND_ICON = { sticky: StickyNote, text: Type, image: ImageIcon, link: LinkIcon, checklist: ListChecks, shape: Shapes, video: Video, group: Layers } as const
 
@@ -11,12 +12,12 @@ export function CardSearchResults({ hits, searching, query }: { hits: readonly C
   return (
     <section aria-labelledby="card-results-heading" className="space-y-3">
       <h2 id="card-results-heading" className="font-display text-xl font-semibold tracking-tight">
-        Cards matching “<bdi>{query.trim()}</bdi>”
-        {!searching && <span className="ml-2.5 font-mono text-sm font-normal text-muted">{hits.length}</span>}
+        {tRich('Cards matching “{query}”', { query: <bdi>{query.trim()}</bdi> })}
+        {!searching && <span className="ms-2.5 font-mono text-sm font-normal text-muted">{hits.length}</span>}
       </h2>
       {searching ? (
         <p role="status" className="text-sm text-muted">
-          Searching inside your workspaces…
+          {t('Searching inside your workspaces…')}
         </p>
       ) : (
         <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">

@@ -8,6 +8,7 @@ import type { CanvasCommands } from '../hooks/useCanvasCommands'
 import { EdgeProperties } from './properties/EdgeProperties'
 import { NodePanelTitle, NodeProperties } from './properties/NodeProperties'
 import { PanelSection } from './properties/controls'
+import { t } from '@/i18n'
 
 /**
  * لوحة الخصائص العائمة (مواصفات 5): تظهر عند تحديد عنصر واحد (عقدة أو وصلة) أو عدة عناصر (ملخص وإجراءات)،
@@ -27,10 +28,10 @@ export function PropertiesPanel({ commands }: { commands: CanvasCommands }) {
 
   return (
     <aside
-      aria-label="Properties"
+      aria-label={t('Properties')}
       className={cn(
         'properties-panel absolute z-[6] flex flex-col overflow-hidden rounded-[20px] border border-line bg-surface/95 shadow-pop backdrop-blur-md',
-        'top-[calc(76px+var(--safe-top))] right-[calc(0.75rem+var(--safe-right))] w-72 max-h-[calc(100dvh-26rem)]',
+        'top-[calc(76px+var(--safe-top))] end-[calc(0.75rem+var(--safe-right))] w-72 max-h-[calc(100dvh-26rem)]',
         // الحد الأدنى للارتفاع عند التوسع فقط: وهي مطوية (الافتراضي تحت 1024px) تبقى شريط عنوان لا كتلة فارغة بارتفاع 160px
         !collapsed && 'min-h-40',
         // على الهاتف تجلس فوق مجموعة التحكم السفلية (صف واحد حتى 460px، وصفان تحتها: انظر ZoomControls) كي لا تغطي أزرارها
@@ -44,14 +45,14 @@ export function PropertiesPanel({ commands }: { commands: CanvasCommands }) {
           ) : edge ? (
             <>
               <Spline className="size-4" aria-hidden="true" />
-              <span className="truncate">Connection</span>
+              <span className="truncate">{t('Connection')}</span>
             </>
           ) : (
-            <span>{total} items selected</span>
+            <span>{t('{count} items selected', { count: total })}</span>
           )}
         </span>
         <IconButton
-          label={collapsed ? 'Expand properties' : 'Collapse properties'}
+          label={collapsed ? t('Expand properties') : t('Collapse properties')}
           aria-expanded={!collapsed}
           onClick={() => api.getState().togglePanel()}
           className="size-8"
@@ -67,11 +68,11 @@ export function PropertiesPanel({ commands }: { commands: CanvasCommands }) {
           ) : edge ? (
             <EdgeProperties edge={edge} onDelete={commands.deleteSelection} />
           ) : (
-            <PanelSection title="Selection">
-              <p className="text-xs leading-relaxed text-muted">Select a single item to edit its properties.</p>
+            <PanelSection title={t('Selection')}>
+              <p className="text-xs leading-relaxed text-muted">{t('Select a single item to edit its properties.')}</p>
               <div className="flex gap-2">
                 <Button variant="secondary" size="sm" onClick={commands.duplicateSelection}>
-                  Duplicate
+                  {t('Duplicate')}
                 </Button>
                 <Button variant="secondary" size="sm" onClick={commands.deleteSelection} className="hover:text-danger">
                   Delete

@@ -38,7 +38,7 @@ export function ToolButton({ label, shortcut, icon: Icon, active, onSelect, tool
         aria-hidden="true"
         className={cn(
           'pointer-events-none absolute z-10 flex items-center gap-2 rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs whitespace-nowrap opacity-0 shadow-pop transition-opacity group-hover:opacity-100 group-has-[:focus-visible]:opacity-100',
-          tooltipSide === 'right' ? 'top-1/2 left-full ml-3 -translate-y-1/2' : 'bottom-full left-1/2 mb-3 -translate-x-1/2',
+          tooltipSide === 'right' ? 'top-1/2 start-full ms-3 -translate-y-1/2' : 'bottom-full left-1/2 mb-3 -translate-x-1/2',
         )}
       >
         {label}

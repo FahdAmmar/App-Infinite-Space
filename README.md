@@ -14,6 +14,7 @@ A visual thinking and planning workspace on an infinite canvas. Create named wor
 ![GSAP](https://img.shields.io/badge/GSAP-3-88CE02?style=for-the-badge&logo=greensock&logoColor=black)
 ![Three.js](https://img.shields.io/badge/Three.js-0.186-000000?style=for-the-badge&logo=threedotjs&logoColor=white)
 ![Lucide](https://img.shields.io/badge/Lucide-icons-F56565?style=for-the-badge&logo=lucide&logoColor=white)
+![Cairo](https://img.shields.io/badge/Cairo-Arabic_font-2F4858?style=for-the-badge)
 ![Vitest](https://img.shields.io/badge/Vitest-5-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
 ![ESLint](https://img.shields.io/badge/ESLint-10-4B32C3?style=for-the-badge&logo=eslint&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-E2E-2EAD33?style=for-the-badge)
@@ -51,6 +52,20 @@ Captured from the running production build. Every workspace, card, and connectio
 | --- | --- | --- |
 | ![Create workspace dialog](docs/screenshots/create-dialog.png) | ![Canvas on a phone](docs/screenshots/editor-mobile.png) | ![Dashboard on a phone](docs/screenshots/dashboard-mobile.png) |
 
+### Phase 22
+
+| Idea links and "Mentioned in" | Tag manager | Review ideas |
+| --- | --- | --- |
+| ![A text card with three kinds of idea-link chips and the Mentioned in list](docs/screenshots/idea-links.png) | ![The tag manager dialog](docs/screenshots/tag-manager.png) | ![The review panel](docs/screenshots/review.png) |
+
+| Sort your Inbox | Trash | Snapshots |
+| --- | --- | --- |
+| ![The Inbox sorting dialog](docs/screenshots/inbox-sort.png) | ![The Trash section of the Data window](docs/screenshots/trash.png) | ![The Snapshots window of a workspace](docs/screenshots/snapshots.png) |
+
+| Arabic editor (panels mirrored) |
+| --- |
+| ![The editor in Arabic with the tool rail on the right](docs/screenshots/editor-arabic.png) |
+
 ## About the project
 
 ### What it is
@@ -64,11 +79,19 @@ InfiniteSpace is a frontend-only, local-first web app. A dashboard lists your wo
 - **Connections:** curved, straight, or stepped lines; solid, dashed, or dotted; arrows at either end; gradient or solid colors; optional labels.
 - **Images:** add from the dock, drag files in, or paste; PNG, JPEG, WebP, GIF, and AVIF with size and pixel limits; resizing never distorts a picture. Large pictures are scaled down and stored as WebP to save space (animated ones are left alone, and the command palette can turn this off).
 - **Arranging:** copy, cut, and paste cards (also between workspaces), reattach a connection by dragging its end, align and distribute a selection, arrange it as a tree or in columns by status, see where a card goes and comes from, change layers, snap to the grid, and find cards by text or tag.
-- **Present and start fast:** press `P` to present: every group becomes a slide and the camera flies from one to the next. The Create workspace dialog starts blank or from a template (mind map, Kanban, SWOT, retrospective, roadmap).
+- **Plan:** every group header shows its progress (from the cards' status and checklists); a project overview (command palette) shows overall progress, the status split, progress per group, cards with no connections, and top tags; pasting an indented list builds a tree of connected cards; the canvas can be copied or downloaded as a Markdown outline; a radial mind-map layout and a *separate overlapping cards* tool join the tree and column layouts.
+- **Schedule and depend:** cards take a due date (the badge says *Overdue* in words, never by color alone) and a timeline shows them by week; a group can be a smart column that sets the status of every card dropped into it; a connection can mean *Blocks*, so dependent cards show *Blocked* and the palette can highlight the critical path.
+- **Present:** press `P` to present: every group becomes a slide and the camera flies from one to the next. Slides can be reordered, carry speaker notes (`S`), and show a stopwatch; the deck can be downloaded as one HTML file. Every new workspace starts as an empty canvas, so you decide what goes on it.
 - **Fast creation:** drag a connection dot onto empty canvas to create a new connected card; paste a web address or text to turn it into link and note cards; press `Ctrl/⌘+K` for a command palette (every action, plus jumping to another workspace); click a tag on a card to fade every card without it.
 - **Navigate and share:** a right-click menu (long-press on touch), a focus mode that fades everything unrelated to the selected card (`F`), an outline list of groups and cards (`O`), group titles that stay readable when zoomed far out, links that open a workspace at a card, a search box on the dashboard that finds cards inside all workspaces, personal snippets to reuse selections, and a one-file read-only HTML copy of a workspace that opens offline.
+- **Arabic and right-to-left (Phase 21):** switch the whole interface to Arabic (button in the top bar; the page reloads once). The layout mirrors with logical CSS, Arabic text uses the Cairo font, and the dictionary and font load only for Arabic, so English users download nothing extra. About 810 strings are translated; anything missing falls back to English.
+- **Capture and organize ideas (Phase 21):** a *Capture an idea* field on the dashboard drops a thought into an *Inbox* workspace without opening a canvas; `Alt+Enter` adds a connected child card (and `Alt+Shift+Enter` a sibling) even while you type; workspaces can be pinned to the top of the dashboard.
+- **Export as an image (Phase 21):** download the whole canvas as an SVG or a 2x PNG from the command palette. It is drawn by the app itself (no library, no network), and the SVG escapes everything you typed.
+- **Link ideas (Phase 22):** write `[[Card title]]` (or `[[Workspace/Card title]]`) in a card to link to it, see what links to a card, and manage every tag in one window. *Review ideas* surfaces forgotten and unconnected cards.
+- **Capture and keep safe (Phase 22):** move cards to another workspace, sort the Inbox one idea at a time, share text from other apps into the Inbox, and recover with a 30-day Trash and restore-point snapshots.
+- **Connect ideas (Phase 23):** a card's panel suggests *related ideas* (local word and tag matching, with Arabic normalization) you can connect or `[[link]]` in one click; hovering a `[[link]]` previews its card; the dashboard *Idea map* draws the links between workspaces; *Group cards by tag* builds one group per tag. Type dates in words (`friday`, `in 2 weeks`, `بعد أسبوعين`) in the palette, the due-date field, or an Inbox idea; search with filters like `status:doing due:<7d` and save the query; `Alt+Left/Right` goes back and forward between jumps. A guided *Weekly review* and *Print or save as PDF* on the overview, outline, and timeline complete it.
 - **Comfort:** dark, light, follow-the-system and high-contrast themes; a getting-started list on a new canvas; a command palette button for touch screens.
-- **Safe saving:** automatic saving with a visible status, a retry when storage refuses a write, restore of the exact view after a reload, and undo/redo (up to 100 steps).
+- **Safe saving:** automatic saving with a visible status, a retry when storage refuses a write, restore of the exact view after a reload, and undo/redo (up to 100 steps) with a named history list you can jump through.
 - **Resilient data:** everything read from storage is validated; damaged items are skipped, and unreadable canvases are backed up before anything is overwritten.
 - **Data safety:** export a workspace to a file and import it back, restore or download recovery copies, see how full browser storage is, and get a warning (with a choice of version) when two tabs edit the same workspace. A rendering error shows a recovery page instead of a blank screen.
 - **Accessibility and comfort:** keyboard operation, skip link, labelled controls, reduced-motion support, 44 px touch targets, layouts checked from 390 px to 1440 px.
@@ -94,6 +117,8 @@ npm run dev        # http://localhost:5173
 | `npm run lint` | ESLint |
 | `npm test` | Run the unit tests once (`npm run test` is the same command) |
 | `npm run test:watch` | Run the unit tests in watch mode |
+| `npm run test:coverage` | Run the unit tests and enforce a coverage floor on the files they import (statements 87%, branches 83%, functions 84%, lines 88%) |
+| `npm run csp:preview` | Serve `dist/` with the Content-Security-Policy from `vercel.json` **enforced**, to look for violations before enabling it |
 | `npm run docs:check` | Check Markdown line limits, links, and the README structure |
 | `npm run deploy:check` | After a build: check `vercel.json` and `dist/` for a Vercel deployment |
 
@@ -111,6 +136,7 @@ src/
   stores/              Zustand stores (workspaces, UI preferences, one canvas store per editor)
   services/persistence/  Storage adapters (localStorage metadata, IndexedDB canvases and images)
   services/transfer/   Workspace export and import, recovery copies
+  i18n/                Translation (`t()`), the Arabic dictionary and font, language switch
   hooks/  lib/  styles/
 e2e/                   Playwright flows (Python)
 docs/                  Detailed documentation and screenshots
@@ -123,6 +149,10 @@ docs/                  Detailed documentation and screenshots
 | --- | --- |
 | [docs/FEATURES.md](docs/FEATURES.md) | Visual direction, implementation status by phase, everything that works today, keyboard shortcuts |
 | [docs/FEATURES-PHASE-18.md](docs/FEATURES-PHASE-18.md) | Status ring, locking, checklists, shapes, Markdown, YouTube cards, links panel, tree and column layouts |
+| [docs/FEATURES-PHASE-19.md](docs/FEATURES-PHASE-19.md) | Group progress, project overview, outline paste and export, radial layout, separating overlaps |
+| [docs/FEATURES-PHASE-20.md](docs/FEATURES-PHASE-20.md) | Due dates, timeline, smart columns, blocks connections, critical path |
+| [docs/FEATURES-PHASE-21.md](docs/FEATURES-PHASE-21.md) | Arabic interface, image export, inbox capture, keyboard mind-map keys, pinning |
+| [docs/FEATURES-PHASE-22.md](docs/FEATURES-PHASE-22.md) | Idea links, tag manager, move and Inbox sorting, share target, review, Trash, snapshots |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Technology and version decisions, code layout, key design decisions, deployment |
 | [docs/SECURITY.md](docs/SECURITY.md) | How links, images, text, and stored data are handled |
 | [docs/TESTING.md](docs/TESTING.md) | Unit tests, browser flows, the Definition of Done evidence, load test, what was not verified |
@@ -133,37 +163,31 @@ docs/                  Detailed documentation and screenshots
 
 ### Status
 
-The six build phases are complete (dashboard, canvas, relationships, saving and history, polish and accessibility, final verification). Phase 7 (data safety), most of Phase 8 (copy and paste, reattaching connections, align, distribute, snap, find, layers), the five quick wins of Phase 11, presentation mode and the template gallery (Phase 12), the UX fixes of Phase 15, and most of Phase 16 (right-click menu, focus branch, deep links, outline, semantic zoom, read-only HTML page, search in all workspaces, snippets) are implemented. 816 unit tests and the browser flows in headless Chromium cover them (see [docs/TESTING.md](docs/TESTING.md) for each flow's checks). Reading the code and running the app at phone size also corrected an earlier claim: the minimap was already hidden on phones; the real problem was a two-row zoom toolbar. Shape cards and snapshots from Phase 16 are not built. The deployment to Vercel has not been tried, and only Chromium was used. Data stays in one browser profile, so export a workspace to keep a copy. Phase 18 added cards and tools inspired by Kinopio, Scrintal, and Miro (status ring, locking, checklists, shapes, Markdown, video cards, links panel, tree and column layouts); PNG/SVG and slide-deck export are not done yet.
+The six build phases are complete (dashboard, canvas, relationships, saving and history, polish and accessibility, final verification). Phase 7 (data safety), most of Phase 8 (copy and paste, reattaching connections, align, distribute, snap, find, layers), the five quick wins of Phase 11, presentation mode (Phase 12), the UX fixes of Phase 15, and most of Phase 16 (right-click menu, focus branch, deep links, outline, semantic zoom, read-only HTML page, search in all workspaces, snippets) are implemented. 816 unit tests and the browser flows in headless Chromium cover them (see [docs/TESTING.md](docs/TESTING.md) for each flow's checks). Reading the code and running the app at phone size also corrected an earlier claim: the minimap was already hidden on phones; the real problem was a two-row zoom toolbar. Shape cards and snapshots from Phase 16 are not built. The deployment to Vercel has not been tried, and only Chromium was used. Data stays in one browser profile, so export a workspace to keep a copy. Phase 18 added cards and tools inspired by Kinopio, Scrintal, and Miro (status ring, locking, checklists, shapes, Markdown, video cards, links panel, tree and column layouts); PNG/SVG and slide-deck export are not done yet. Phase 19 turns the canvas into a planning tool (group progress, project overview, outline paste and export, radial layout, separating overlaps) without changing the saved format. Phase 20 adds due dates, a timeline, smart columns, and dependencies, and moves saved canvases and export files to version 3 (older data still opens). Phase 21 adds the Arabic interface, image export, Inbox capture, keyboard mind-map keys, pinned workspaces, and test tooling (coverage floor, automated accessibility checks). The trash, snapshots, and links between workspaces are not done yet. Phase 31 adds collapsing groups, saved views, and backlinks from other workspaces, and moves saved canvases and export files to version 4 (older data still opens; see [docs/FEATURES-PHASE-31.md](docs/FEATURES-PHASE-31.md)).
 
 ## Future additions
 
 Not implemented yet, by priority. The full roadmap with status marks is in [features.md](features.md).
 
-**1. Canvas productivity (rest of Phase 8)**
+**1. Structure (needs a design first)**
 
-- Guide lines while dragging and locking a card.
-- Export of the canvas as an image, and a level-of-detail mode so very large canvases stay smooth when zoomed far out.
+- Nesting groups inside groups (it changes membership, slide order, and progress roll-ups, so it needs a design first), and drill-down into a card's own canvas.
+- Restoring a snapshot from inside the editor.
 
-**2. Arabic, right-to-left, and offline (Phase 9)**
+**2. Arabic follow-ups**
 
-- An Arabic, right-to-left interface with an Arabic web font and logical CSS properties.
-- Done already: installable offline use (PWA). Still missing: the Arabic dictionary and font.
+- A native-speaker proofreading pass over the Arabic dictionary (about 930 entries; the translations were written by an AI assistant).
 
-**3. Quality and tooling (Phase 10)**
+**3. Quality and tooling**
 
 - Confirm the CI workflow (`.github/workflows/ci.yml`) on GitHub; it is written but has not run yet.
-- Port the Playwright flows to `@playwright/test`, and run them in Firefox and WebKit as well as Chromium.
-- More React component tests, and a pass with a real screen reader.
+- Enforce the Content-Security-Policy after one Vercel preview shows no violations (`npm run csp:preview` found none locally).
+- Port the Playwright flows to `@playwright/test`, run them in Firefox and WebKit, and do a pass with a real screen reader.
 
-**4. Finish Phase 16**
+**4. Look and share**
 
-- Shape cards (rectangle, ellipse, diamond) and named snapshots with restore. Both need a saved-data change or a change to the image cleanup, so they are planned with locking and status.
+- A background and card style per workspace, and the installed app's share target feeding the Inbox.
 
-**5. New ways to work on the canvas (Phases 13 and 14)**
+**5. Later ideas**
 
-- A mind-map keyboard flow, Markdown and checklist cards, status and due dates, an outline export, a real-thumbnail dashboard, a trash with restore, and automatic backup to a folder. See [features.md](features.md).
-
-**6. Later ideas**
-
-- Undo history that survives a reload.
-- Optional link previews (opt-in, because they require network requests).
+- Phase 20 follow-ups (dragging a card on the timeline to change its date), undo history that survives a reload, and opt-in link previews (they need network requests).

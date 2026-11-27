@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 export interface ImageDimensions {
   width: number
   height: number
@@ -20,7 +21,7 @@ export async function readImageDimensions(blob: Blob): Promise<ImageDimensions> 
     return await new Promise<ImageDimensions>((resolve, reject) => {
       const image = new Image()
       image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight })
-      image.onerror = () => reject(new Error('The image could not be decoded'))
+      image.onerror = () => reject(new Error(t('The image could not be decoded')))
       image.src = url
     })
   } finally {

@@ -17,10 +17,16 @@ import {
 } from '../utils/clipboard'
 import { isLocked } from '../utils/card-flags'
 import { planConnectedCard } from '../utils/connected-card'
+import { collapsedGroupIds } from '../utils/group-collapse'
+import { getNodeSize } from '../utils/group-utils'
+import { planKeyboardCard, type KeyboardCardKind } from '../utils/keyboard-card'
 import { orderSlides } from '../utils/presentation'
+import { jumpToCard, navigateBack, navigateForward } from '../utils/jump'
+import { MAX_OUTLINE_CARDS, planOutlinePaste } from '../utils/outline-import'
 import { MAX_PASTE_CARDS, planTextPaste } from '../utils/text-paste'
 import { createNode } from '../utils/node-factory'
 import { getLastPointer, type ScreenPoint } from '../utils/pointer-tracker'
+import { t } from '@/i18n'
 
 export interface CanvasCommands {
   /** عقدة جديدة عند مؤشر الفأرة (أو وسط اللوحة إن لم يكن المؤشر فوقها) */
@@ -41,6 +47,8 @@ export interface CanvasCommands {
    * ثم يفتحها للكتابة. يُستعمل حين يُفلت سحب مقبض على لوحة فارغة.
    */
   addConnectedNode: (fromNodeId: string, side: HandleSide, screenPoint: ScreenPoint) => void
+  /** Alt+Enter (فرعية) وAlt+Shift+Enter (شقيقة): بطاقة موصولة تُفتح للكتابة فوراً، لخريطة ذهنية بلا فأرة */
+  addByKeyboard: (kind: KeyboardCardKind, anchorId: string) => void
   /**
    * يبدأ العرض التقديمي: كل مجموعة شريحة بترتيب القراءة، ويبدأ من المجموعة المحددة إن وُجدت.
    * بلا مجموعات يشرح للمستخدم ما ينقصه بدل أن يفعل شيئاً غامضاً.
@@ -66,7 +74,11 @@ export interface CanvasCommands {
   fitAll: () => void
   centerOnSelection: () => void
   /** يحدد البطاقة وحدها ويحرّك العرض إليها (للبحث على اللوحة) */
-  focusNode: (nodeId: string) => void
+  /** record=false: لا يسجّل القفزة في سجل الرجوع (لقفزات متتابعة ضمن جلسة بحث واحدة) */
+  focusNode: (nodeId: string, record?: boolean) => void
+  /** رجوع/تقدّم بين أماكن القفز (Alt+← وAlt+→). تعيد false إن لم يكن هناك مكان. */
+  goBack: () => boolean
+  goForward: () => boolean
 }
 
 const ANIMATION_MS = 300
@@ -184,7 +196,7 @@ export function useCanvasCommands(): CanvasCommands {
             naturalHeight: intake.naturalHeight,
           })
         } catch (error) {
-          reportErrors([error instanceof Error ? error.message : 'The image could not be replaced.'])
+          reportErrors([error instanceof Error ? error.message : t('The image could not be replaced.')])
         }
       },
       addConnectedNode: (fromNodeId, side, screenPoint) => {
@@ -199,11 +211,36 @@ export function useCanvasCommands(): CanvasCommands {
         }
         canvasStore.getState().startEditing(plan.node.id)
       },
+      addByKeyboard: (kind, anchorId) => {
+        const state = canvasStore.getState()
+        const anchor = state.nodes.find((node) => node.id === anchorId)
+        if (!anchor || !hasRoom(1)) return
+        const plan = planKeyboardCard(anchor, state.nodes, state.edges, kind, Date.now())
+        if (!plan) return
+        if (state.pasteItems(plan).length === 0) {
+          useUiStore.getState().pushToast('error', LIMIT_REACHED)
+          return
+        }
+        const created = plan.nodes[0]
+        if (!created) return
+        canvasStore.getState().startEditing(created.id)
+        // البطاقة الجديدة قد تقع خارج الشاشة: نحرّك العرض إليها دون تغيير التكبير
+        const size = getNodeSize(created)
+        const screen = flow.flowToScreenPosition({ x: created.position.x + size.width / 2, y: created.position.y + size.height / 2 })
+        const outside = screen.x < 0 || screen.y < 0 || screen.x > window.innerWidth || screen.y > window.innerHeight
+        if (outside) void flow.fitView({ nodes: [{ id: created.id }], duration: 250, minZoom: flow.getZoom(), maxZoom: flow.getZoom() })
+      },
       startPresentation: () => {
+        // الشريحة المطوية شريط بلا محتوى: نفتحها للعرض (خطوة تراجع واحدة) ونُعلم المستخدم بدل أن نعرض شرائح فارغة
+        const collapsedCount = collapsedGroupIds(canvasStore.getState().nodes).size
+        if (collapsedCount > 0) {
+          canvasStore.getState().setAllGroupsCollapsed(false)
+          useUiStore.getState().pushToast('info', t('Expanded {count} collapsed groups for the presentation.', { count: collapsedCount }))
+        }
         const state = canvasStore.getState()
         const slides = orderSlides(state.nodes)
         if (slides.length === 0) {
-          useUiStore.getState().pushToast('info', 'Add a group first: each group becomes one slide.')
+          useUiStore.getState().pushToast('info', t('Add a group first: each group becomes one slide.'))
           return
         }
         state.startPresentation(
@@ -229,14 +266,27 @@ export function useCanvasCommands(): CanvasCommands {
       },
       pasteClipboard,
       pasteText: (text) => {
-        const plan = planTextPaste(text, flow.screenToFlowPosition(resolveScreenPoint()), Date.now())
+        const target = flow.screenToFlowPosition(resolveScreenPoint())
+        // قائمة هرمية (بنود متداخلة أو عناوين) تصير شجرة بطاقات موصولة؛ غيرها يبقى على المسار القديم
+        const outline = planOutlinePaste(text, target, Date.now())
+        if (outline) {
+          if (!hasRoom(outline.nodes.length)) return true
+          if (canvasStore.getState().pasteItems({ nodes: outline.nodes, edges: outline.edges }).length === 0) {
+            useUiStore.getState().pushToast('error', LIMIT_REACHED)
+            return true
+          }
+          const skipped = outline.skipped > 0 ? ` ${t('The first {max} items were used; the rest were left out.', { max: MAX_OUTLINE_CARDS })}` : ''
+          useUiStore.getState().pushToast('info', `${t('Pasted an outline as {count} connected cards.', { count: outline.nodes.length })}${skipped}`)
+          return true
+        }
+        const plan = planTextPaste(text, target, Date.now())
         if (plan.nodes.length === 0) return false
         if (!hasRoom(plan.nodes.length)) return true
         canvasStore.getState().pasteItems({ nodes: plan.nodes, edges: [] })
         if (plan.skippedParagraphs > 0) {
-          useUiStore.getState().pushToast('info', `Pasted the first ${MAX_PASTE_CARDS} paragraphs; the rest were left out.`)
+          useUiStore.getState().pushToast('info', t('Pasted the first {max} paragraphs; the rest were left out.', { max: MAX_PASTE_CARDS }))
         } else if (plan.truncatedCards > 0) {
-          useUiStore.getState().pushToast('info', 'A very long paragraph was cut to fit one card.')
+          useUiStore.getState().pushToast('info', t('A very long paragraph was cut to fit one card.'))
         }
         return true
       },
@@ -244,7 +294,7 @@ export function useCanvasCommands(): CanvasCommands {
         const kept = canvasStore.getState().nodes.filter((node) => node.selected && isLocked(node)).length
         canvasStore.getState().removeSelection()
         if (kept > 0) {
-          useUiStore.getState().pushToast('info', kept === 1 ? 'A locked card was kept. Unlock it to delete it.' : `${kept} locked cards were kept. Unlock them to delete them.`)
+          useUiStore.getState().pushToast('info', kept === 1 ? t('A locked card was kept. Unlock it to delete it.') : t('{count} locked cards were kept. Unlock them to delete them.', { count: kept }))
         }
       },
       zoomIn: () => void flow.zoomIn({ duration: 200 }),
@@ -259,10 +309,10 @@ export function useCanvasCommands(): CanvasCommands {
         if (ids.length === 0) return
         void flow.fitView({ nodes: ids, padding: 0.5, maxZoom: 1.25, duration: ANIMATION_MS })
       },
-      focusNode: (nodeId) => {
-        canvasStore.getState().selectNodes([nodeId])
-        void flow.fitView({ nodes: [{ id: nodeId }], padding: 0.6, maxZoom: 1.25, duration: ANIMATION_MS })
-      },
+      // القفز يسجّل المكان الذي غادرناه فيعود إليه Alt+←
+      focusNode: (nodeId, record = true) => jumpToCard(flow, canvasStore, nodeId, ANIMATION_MS, record),
+      goBack: () => navigateBack(flow, canvasStore),
+      goForward: () => navigateForward(flow, canvasStore),
     }
   }, [flow, flowStore, canvasStore])
 }

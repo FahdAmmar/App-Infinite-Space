@@ -8,6 +8,7 @@ import { getDisplayHost, normalizeUrl } from '../../utils/link-url'
 import { LinkContentEditor } from './LinkContentEditor'
 import { NodeFrame } from './NodeFrame'
 import { TagChips } from './TagChips'
+import { t } from '@/i18n'
 
 /**
  * بطاقة رابط: عنوان ووصف يكتبهما المستخدم، واسم المضيف مع أيقونة ثابتة.
@@ -25,14 +26,14 @@ function LinkCardNodeImpl({ id, data, selected }: NodeProps<LinkCard>) {
   }
 
   return (
-    <NodeFrame id={id} type="link" selected={selected} status={data.status ?? 'none'} locked={data.locked === true} editing={isEditing}>
+    <NodeFrame id={id} type="link" selected={selected} status={data.status ?? 'none'} dueDate={data.dueDate} locked={data.locked === true} editing={isEditing}>
       <div
         onDoubleClick={startEditing}
-        className={cn('card-node flex h-full w-full flex-col overflow-hidden px-4 pt-3.5 pb-3.5 text-left text-ink', selected && 'card-node-selected')}
+        className={cn('card-node flex h-full w-full flex-col overflow-hidden px-4 pt-3.5 pb-3.5 text-start text-ink', selected && 'card-node-selected')}
       >
         <div className="mb-2.5 flex items-center gap-2 text-xs font-medium text-muted">
           <Link2 className="size-3.5" aria-hidden="true" />
-          Link
+          {t('Link')}
         </div>
 
         {isEditing ? (
@@ -42,7 +43,7 @@ function LinkCardNodeImpl({ id, data, selected }: NodeProps<LinkCard>) {
             onExit={() => api.getState().stopEditing(id)}
           />
         ) : href === null ? (
-          <p className="text-[0.92rem] text-muted">Double-click to add a link</p>
+          <p className="text-[0.92rem] text-muted">{t('Double-click to add a link')}</p>
         ) : (
           <>
             <p dir="auto" className="text-[1.02rem] leading-snug font-semibold tracking-tight break-words">
@@ -59,7 +60,7 @@ function LinkCardNodeImpl({ id, data, selected }: NodeProps<LinkCard>) {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Open ${host} in a new tab`}
+                aria-label={t('Open {host} in a new tab', { host: host ?? '' })}
                 className="nodrag nopan flex items-center gap-2 rounded-lg border border-line bg-bg px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-ink"
               >
                 <Globe className="size-3.5 shrink-0" aria-hidden="true" />

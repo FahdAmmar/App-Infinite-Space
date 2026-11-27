@@ -5,6 +5,7 @@ import { toStorageError } from '@/services/persistence/local-storage-adapter'
 import type { StorageFailureReason } from '@/services/persistence/storage-adapter'
 import type { CanvasEdge } from '../types/edges'
 import type { CanvasNode } from '../types/nodes'
+import type { Viewpoint } from '../types/viewpoints'
 import { deserializeCanvas } from './canvas-codec'
 
 export type LoadedCanvasState =
@@ -14,6 +15,7 @@ export type LoadedCanvasState =
       nodes: CanvasNode[]
       edges: CanvasEdge[]
       viewport: Viewport
+      viewpoints: Viewpoint[]
       /** عدد العناصر التالفة التي تعذّر استرجاعها */
       discardedCount: number
       /** وُجد محتوى محفوظ لكن تعذّر فهمه كله (وحُفظت منه نسخة احتياطية إن أمكن) */
@@ -44,6 +46,7 @@ export function useLoadedCanvas(workspaceId: string, attempt: number): LoadedCan
             nodes: [],
             edges: [],
             viewport: EMPTY_VIEWPORT,
+            viewpoints: [],
             discardedCount: 0,
             unreadable: loaded.unreadable,
             backedUp: loaded.backupKey !== null,
@@ -55,6 +58,7 @@ export function useLoadedCanvas(workspaceId: string, attempt: number): LoadedCan
           nodes: decoded.nodes,
           edges: decoded.edges,
           viewport: decoded.viewport,
+          viewpoints: decoded.viewpoints,
           discardedCount: decoded.discardedCount,
           unreadable: false,
           backedUp: false,

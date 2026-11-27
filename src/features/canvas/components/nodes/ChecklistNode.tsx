@@ -16,6 +16,7 @@ import { CHECKLIST_LIMITS, TITLE_MAX_LENGTH } from '../../utils/constants'
 import { NodeFrame } from './NodeFrame'
 import { TagChips } from './TagChips'
 import { useEditingFocus } from './useEditingFocus'
+import { t } from '@/i18n'
 
 /**
  * بطاقة قائمة مهام (مراجع Scrintal وKinopio وMiro): تُعلَّم العناصر وتُحرَّر في مكانها دون وضع تحرير منفصل،
@@ -49,8 +50,8 @@ function ChecklistNodeImpl({ id, data, selected }: NodeProps<ChecklistCard>) {
   const full = data.items.length >= CHECKLIST_LIMITS.maxItems
 
   return (
-    <NodeFrame id={id} type="checklist" selected={selected} editing={isEditing} status={data.status ?? 'none'} locked={data.locked === true}>
-      <div onBlur={onBlur} className={cn('card-node flex h-full w-full flex-col overflow-hidden px-4 pt-3.5 pb-3 text-left text-ink', selected && 'card-node-selected')}>
+    <NodeFrame id={id} type="checklist" selected={selected} editing={isEditing} status={data.status ?? 'none'} dueDate={data.dueDate} locked={data.locked === true}>
+      <div onBlur={onBlur} className={cn('card-node flex h-full w-full flex-col overflow-hidden px-4 pt-3.5 pb-3 text-start text-ink', selected && 'card-node-selected')}>
         <div className="mb-2 flex items-center gap-2 pe-6">
           <ListChecks className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
           <input
@@ -59,8 +60,8 @@ function ChecklistNodeImpl({ id, data, selected }: NodeProps<ChecklistCard>) {
             dir="auto"
             defaultValue={data.title}
             maxLength={TITLE_MAX_LENGTH}
-            placeholder="Checklist"
-            aria-label="Checklist title"
+            placeholder={t('Checklist')}
+            aria-label={t('Checklist title')}
             onBlur={(event) => commitTitle(event.currentTarget.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') event.currentTarget.blur()
@@ -81,7 +82,7 @@ function ChecklistNodeImpl({ id, data, selected }: NodeProps<ChecklistCard>) {
         {progress.total > 0 && (
           <div
             role="progressbar"
-            aria-label="Checklist progress"
+            aria-label={t('Checklist progress')}
             aria-valuemin={0}
             aria-valuemax={progress.total}
             aria-valuenow={progress.done}
@@ -99,7 +100,7 @@ function ChecklistNodeImpl({ id, data, selected }: NodeProps<ChecklistCard>) {
                 type="checkbox"
                 checked={item.done}
                 onChange={() => setItems(toggleChecklistItem(data.items, item.id))}
-                aria-label={`Done: ${item.text}`}
+                aria-label={t('Done: {text}', { text: item.text })}
                 className="size-4 shrink-0 cursor-pointer accent-[var(--status-done)]"
               />
               <input
@@ -107,7 +108,7 @@ function ChecklistNodeImpl({ id, data, selected }: NodeProps<ChecklistCard>) {
                 dir="auto"
                 defaultValue={item.text}
                 maxLength={CHECKLIST_LIMITS.itemMaxLength}
-                aria-label="Item text"
+                aria-label={t('Item text')}
                 onBlur={(event) => setItems(renameChecklistItem(data.items, item.id, event.currentTarget.value))}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') event.currentTarget.blur()
@@ -121,8 +122,8 @@ function ChecklistNodeImpl({ id, data, selected }: NodeProps<ChecklistCard>) {
               <button
                 type="button"
                 data-compact
-                aria-label={`Remove: ${item.text}`}
-                title="Remove item"
+                aria-label={t('Remove: {text}', { text: item.text })}
+                title={t('Remove item')}
                 onClick={() => setItems(removeChecklistItem(data.items, item.id))}
                 className="grid size-5 shrink-0 place-items-center rounded text-muted opacity-0 transition-opacity group-hover/item:opacity-100 hover:text-danger focus-visible:opacity-100"
               >
@@ -137,8 +138,8 @@ function ChecklistNodeImpl({ id, data, selected }: NodeProps<ChecklistCard>) {
           dir="auto"
           maxLength={CHECKLIST_LIMITS.itemMaxLength}
           disabled={full}
-          placeholder={full ? `Limit of ${CHECKLIST_LIMITS.maxItems} items reached` : '+ Add item (Enter)'}
-          aria-label="Add a checklist item"
+          placeholder={full ? t('Limit of {max} items reached', { max: CHECKLIST_LIMITS.maxItems }) : t('+ Add item (Enter)')}
+          aria-label={t('Add a checklist item')}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault()

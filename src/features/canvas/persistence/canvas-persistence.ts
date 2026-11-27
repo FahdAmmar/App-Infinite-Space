@@ -4,6 +4,7 @@ import type { StorageAdapter } from '@/services/persistence/storage-adapter'
 import type { CanvasState, CanvasStoreApi } from '@/stores/canvas-store'
 import type { CanvasEdge } from '../types/edges'
 import type { CanvasNode } from '../types/nodes'
+import type { Viewpoint } from '../types/viewpoints'
 import { canvasContentEqual } from '../utils/canvas-equality'
 import { serializeCanvas } from './canvas-codec'
 import { summarizeCanvas, type CanvasSummary } from './workspace-summary'
@@ -17,6 +18,7 @@ interface Persisted {
   nodes: CanvasNode[]
   edges: CanvasEdge[]
   viewport: Viewport
+  viewpoints: Viewpoint[]
 }
 
 export interface CanvasPersistenceOptions {
@@ -66,7 +68,7 @@ export function createCanvasPersistence(options: CanvasPersistenceOptions): Canv
   const maxWaitMs = options.maxWaitMs ?? SAVE_MAX_WAIT_MS
   const now = options.now ?? Date.now
 
-  const read = (state: CanvasState): Persisted => ({ nodes: state.nodes, edges: state.edges, viewport: state.viewport })
+  const read = (state: CanvasState): Persisted => ({ nodes: state.nodes, edges: state.edges, viewport: state.viewport, viewpoints: state.viewpoints })
   let saved: Persisted = read(store.getState())
   let queue: Promise<void> = Promise.resolve()
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -76,7 +78,8 @@ export function createCanvasPersistence(options: CanvasPersistenceOptions): Canv
 
   const isDirty = (): boolean => {
     const current = read(store.getState())
-    return !canvasContentEqual(current, saved) || !viewportEqual(current.viewport, saved.viewport)
+    // المشاهد تُقارَن بالمرجع: كل تعديل ينشئ مصفوفة جديدة، وتبقى المصفوفة نفسها ما لم يتغير شيء
+    return !canvasContentEqual(current, saved) || !viewportEqual(current.viewport, saved.viewport) || current.viewpoints !== saved.viewpoints
   }
 
   const setStatus = (status: CanvasState['saveStatus']): void => {
@@ -107,7 +110,7 @@ export function createCanvasPersistence(options: CanvasPersistenceOptions): Canv
     const snapshot = read(store.getState())
     setStatus({ kind: 'saving' })
     try {
-      await storage.saveCanvas(workspaceId, serializeCanvas(snapshot.nodes, snapshot.edges, snapshot.viewport))
+      await storage.saveCanvas(workspaceId, serializeCanvas(snapshot.nodes, snapshot.edges, snapshot.viewport, snapshot.viewpoints))
     } catch (error) {
       setStatus(paused ? { kind: 'paused' } : { kind: 'error', reason: toStorageError(error).reason })
       return
@@ -144,7 +147,7 @@ export function createCanvasPersistence(options: CanvasPersistenceOptions): Canv
   }
 
   const unsubscribe = store.subscribe((state, previous) => {
-    if (state.nodes === previous.nodes && state.edges === previous.edges && state.viewport === previous.viewport) return
+    if (state.nodes === previous.nodes && state.edges === previous.edges && state.viewport === previous.viewport && state.viewpoints === previous.viewpoints) return
     if (isDirty()) {
       if (!['error', 'saving', 'paused'].includes(state.saveStatus.kind)) setStatus({ kind: 'unsaved' })
       schedule()

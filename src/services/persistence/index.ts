@@ -5,6 +5,7 @@ import { IndexedDbImageStorage } from './indexed-db-image-storage'
 import { ResilientImageStorage, type ImageStorage } from './image-storage'
 import { LocalStorageAdapter, toStorageError } from './local-storage-adapter'
 import type { KeyValueStore, StorageAdapter } from './storage-adapter'
+import { t } from '@/i18n'
 
 /** مخزن بالذاكرة فقط: بديل عند حجب localStorage (مثلاً وضع التصفح الخاص أو سياسات الخصوصية). */
 class MemoryStore implements KeyValueStore {
@@ -67,5 +68,5 @@ export const imageStorage: ImageStorage = new ResilientImageStorage(new IndexedD
   notifiedFallback = true
   useUiStore
     .getState()
-    .pushToast('info', 'Browser storage for images is unavailable. Images will stay in memory until you close this tab.')
+    .pushToast('info', t('Browser storage for images is unavailable. Images will stay in memory until you close this tab.'))
 })

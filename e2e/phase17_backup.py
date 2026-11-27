@@ -33,13 +33,10 @@ LIST_OPFS = """async () => {
 }"""
 
 
-def make_workspace(pg, template):
+def make_workspace(pg, name):
     pg.goto(URL); pg.wait_for_selector('h1')
-    if pg.get_by_role('button', name=template, exact=True).count():
-        pg.get_by_role('button', name=template, exact=True).click()
-    else:
-        pg.get_by_role('button', name='Create workspace').first.click()
-        pg.get_by_placeholder('Learning Roadmap').fill(template); pg.keyboard.press('Enter')
+    pg.get_by_role('button', name='Create workspace').first.click()
+    pg.get_by_placeholder('Learning Roadmap').fill(name); pg.keyboard.press('Enter')
     pg.wait_for_url('**/w/**'); pg.wait_for_selector('.react-flow'); pg.wait_for_timeout(700)
 
 
@@ -71,7 +68,11 @@ with sync_playwright() as p:
     # الزر يفتح خيارات النسخ
     pg.evaluate("t => localStorage.setItem('infinitespace:v1:backup', JSON.stringify({lastBackupAt: t, snoozedUntil: 0, folderName: null, autoBackup: false}))", eight_days)
     pg.reload(); pg.wait_for_selector('h1')
-    pg.get_by_role('region', name='Backup reminder').get_by_role('button', name='Back up', exact=True).click(); pg.wait_for_timeout(300)
+    pg.get_by_role('region', name='Backup reminder').get_by_role('button', name='Back up', exact=True).click()
+    try:
+        pg.get_by_role('heading', name='Backup', exact=True).wait_for(timeout=8000)  # النافذة تُحمَّل عند الطلب
+    except Exception:
+        pass
     check('the reminder button opens the backup section', pg.get_by_role('heading', name='Backup', exact=True).is_visible())
     ctx.close()
 
@@ -80,6 +81,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
     make_workspace(pg, 'SWOT'); make_workspace(pg, 'Kanban')
     open_data(pg)
+    pg.get_by_text('Last backup:').first.wait_for(timeout=8000)  # نافذة البيانات تُحمَّل عند الطلب: ننتظر ظهور محتواها
     check('shows "never" before the first backup', pg.get_by_text('Last backup:').locator('..').get_by_text('never').count() >= 1)
     pg.get_by_role('button', name='Choose backup folder…').click(); pg.wait_for_timeout(1500)
     files = pg.evaluate(LIST_OPFS)

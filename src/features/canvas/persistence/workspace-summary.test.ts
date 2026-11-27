@@ -70,3 +70,14 @@ describe('summarizeCanvas', () => {
     expect(preview).toHaveLength(PREVIEW_MAX_RECTS)
   })
 })
+
+describe('preview colors', () => {
+  it('keeps the real color of colored cards and omits it for the others', () => {
+    const blue = { ...sticky('a', 0, 0), data: { ...sticky('a', 0, 0).data, color: 'blue' as const } }
+    const group = { ...createGroup({ x: 0, y: 0 }, 1), id: 'g', position: { x: 0, y: 400 } }
+    const { preview } = summarizeCanvas([blue, group, { ...createImageCard({ x: 0, y: 0 }, 1, { naturalWidth: 10, naturalHeight: 10, imageId: 'i', fileName: 'x', width: 200 }), id: 'i', position: { x: 600, y: 0 } }])
+    expect(preview.find((rect) => rect.kind === 'sticky')?.color).toBe('blue')
+    expect(preview.find((rect) => rect.kind === 'group')?.color).toBe(group.data.color)
+    expect(preview.find((rect) => rect.kind === 'image')?.color).toBeUndefined()
+  })
+})

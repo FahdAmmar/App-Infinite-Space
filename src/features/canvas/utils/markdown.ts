@@ -2,7 +2,7 @@ import { normalizeUrl } from './link-url'
 
 /**
  * ماركداون خفيف لبطاقات النص: عناوين، قوائم نقطية ورقمية ومهام، اقتباس، وفي السطر الواحد:
- * **غامق** و*مائل* و`كود` و[نص](رابط).
+ * **غامق** و*مائل* و`كود` و[نص](رابط)، ورابط الفكرة [[عنوان بطاقة]].
  *
  * قرارات الأمان والتوافق:
  *  - الخرج شجرة بيانات (AST) تُرسَم بعناصر React؛ لا HTML خام ولا dangerouslySetInnerHTML، فوسم مثل <script> يبقى نصاً.
@@ -17,6 +17,8 @@ export type Inline =
   | { kind: 'italic'; children: Inline[] }
   | { kind: 'code'; text: string }
   | { kind: 'link'; href: string; children: Inline[] }
+  /** رابط فكرة [[عنوان بطاقة]] أو [[مساحة/بطاقة]]: النص الخام فقط، والوجهة تُحسب وقت العرض (انظر wiki-links.ts) */
+  | { kind: 'wiki'; target: string }
 
 export interface ListItem {
   inline: Inline[]
@@ -78,6 +80,17 @@ export function parseInline(source: string, depth = 0): Inline[] {
           flush()
           out.push({ kind: 'italic', children: parseInline(source.slice(i + 1, end), depth + 1) })
           i = end + 1
+          continue
+        }
+      }
+
+      if (char === '[' && source.startsWith('[[', i)) {
+        const end = source.indexOf(']]', i + 2)
+        const raw = end > i + 2 ? source.slice(i + 2, end) : ''
+        if (raw.trim() !== '' && raw.length <= 120 && !/[[\]\n]/.test(raw)) {
+          flush()
+          out.push({ kind: 'wiki', target: raw.trim() })
+          i = end + 2
           continue
         }
       }

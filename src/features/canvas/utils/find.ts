@@ -1,5 +1,8 @@
+import type { CanvasEdge } from '../types/edges'
 import type { CanvasNode } from '../types/nodes'
+import { todayKey } from './due-dates'
 import { getAbsolutePosition } from './group-utils'
+import { buildSearchContext, isAdvancedSearch, parseSearch } from './search-query'
 
 /**
  * البحث في محتوى البطاقات. المطابقة بلا حساسية لحالة الأحرف ولا للتشكيل (الحركات والعلامات فوق الحروف):
@@ -36,9 +39,31 @@ function textFields(node: CanvasNode): string[] {
  *  - «#وسم» يطابق الوسوم فقط (جزء من الوسم يكفي).
  *  - غير ذلك: كل كلمة في الاستعلام يجب أن توجد في نص البطاقة أو وسومها (AND).
  */
-export function findMatches(nodes: readonly CanvasNode[], query: string): string[] {
+export function findMatches(nodes: readonly CanvasNode[], query: string, edges: readonly CanvasEdge[] = [], today: string = todayKey()): string[] {
   const trimmed = query.trim()
   if (trimmed === '') return []
+
+  // استعلام فيه مرشحات (status: due: has: …) يمر بالمسار المتقدم؛ النص العادي و«#وسم» وحده يبقيان كما كانا
+  const parsed = parseSearch(trimmed, today)
+  if (isAdvancedSearch(parsed)) {
+    const context = buildSearchContext(edges, today)
+    const terms = parsed.terms.map(normalizeForSearch)
+    const tagTerms = parsed.tagTerms.map(normalizeForSearch)
+    const byIdAdvanced = new Map(nodes.map((node) => [node.id, node]))
+    const found: Array<{ id: string; x: number; y: number }> = []
+    for (const node of nodes) {
+      if (!parsed.predicates.every((predicate) => predicate(node, context))) continue
+      const tags = node.data.tags.map(normalizeForSearch)
+      if (!tagTerms.every((term) => tags.some((tag) => tag.includes(term)))) continue
+      if (terms.length > 0) {
+        const haystack = normalizeForSearch([...textFields(node), ...node.data.tags].join('\n'))
+        if (!terms.every((term) => haystack.includes(term))) continue
+      }
+      const { x, y } = getAbsolutePosition(node, byIdAdvanced)
+      found.push({ id: node.id, x, y })
+    }
+    return found.sort((a, b) => a.y - b.y || a.x - b.x).map((hit) => hit.id)
+  }
 
   const tagMode = trimmed.startsWith('#')
   const needle = normalizeForSearch(tagMode ? trimmed.slice(1).trim() : trimmed)

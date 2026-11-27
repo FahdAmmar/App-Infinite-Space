@@ -176,6 +176,11 @@ with sync_playwright() as p:
     ring = pg.evaluate("(() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, s.outlineWidth] })()")
     check('the focused card shows a visible focus ring', ring[0] != 'none' and ring[1] not in ('0px', ''), str(ring))
     pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+    # لوحة الخصائص تُحمَّل كحزمة مؤجلة: ننتظرها بحد معقول بدل افتراض ظهورها خلال 200 مللي ثانية
+    try:
+        pg.wait_for_selector('aside[aria-label="Properties"]', timeout=3000)
+    except Exception:
+        pass
     check('Enter selects it and opens the properties panel', 'selected' in (pg.evaluate("document.activeElement.className") or '') and pg.locator('aside[aria-label="Properties"]').count() == 1)
     node_before = pg.locator('.react-flow__node').first.bounding_box()
     for _ in range(4): pg.keyboard.press('ArrowRight')

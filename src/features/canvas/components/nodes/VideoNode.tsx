@@ -8,6 +8,7 @@ import { parseYouTubeUrl, youtubeEmbedUrl } from '../../utils/video-url'
 import { NodeFrame } from './NodeFrame'
 import { TagChips } from './TagChips'
 import { useEditingFocus } from './useEditingFocus'
+import { t } from '@/i18n'
 
 /**
  * بطاقة فيديو YouTube (مراجع Kinopio وScrintal). الخصوصية أولاً: لا يُرسَل أي طلب إلى YouTube حتى ينقر المستخدم «تشغيل»؛
@@ -29,13 +30,13 @@ function VideoNodeImpl({ id, data, selected }: NodeProps<VideoCard>) {
     const value = input.current?.value ?? ''
     if (value.trim() === '') return setError('')
     const parsed = parseYouTubeUrl(value)
-    if (!parsed) return setError('Enter a YouTube link (youtube.com or youtu.be).')
+    if (!parsed) return setError(t('Enter a YouTube link (youtube.com or youtu.be).'))
     setError('')
     api.getState().updateNodeData(id, 'video', { url: parsed.url })
   }
 
   return (
-    <NodeFrame id={id} type="video" selected={selected} editing={isEditing} status={data.status ?? 'none'} locked={data.locked === true}>
+    <NodeFrame id={id} type="video" selected={selected} editing={isEditing} status={data.status ?? 'none'} dueDate={data.dueDate} locked={data.locked === true}>
       <div onBlur={onBlur} className={cn('card-node flex h-full w-full flex-col overflow-hidden text-ink', selected && 'card-node-selected')}>
         <div className="flex shrink-0 items-center gap-2 px-3.5 pt-3 pb-2 pe-9 text-xs font-medium text-muted">
           <Video className="size-3.5 shrink-0" aria-hidden="true" />
@@ -57,13 +58,13 @@ function VideoNodeImpl({ id, data, selected }: NodeProps<VideoCard>) {
             <button
               type="button"
               onClick={() => setPlaying(true)}
-              aria-label={`Play ${label} (loads from YouTube)`}
+              aria-label={t('Play {label} (loads from YouTube)', { label })}
               className="nodrag nopan group absolute inset-0 grid place-items-center text-white"
             >
               <span className="grid size-14 place-items-center rounded-full bg-white/15 ring-1 ring-white/40 backdrop-blur transition-transform group-hover:scale-105 group-focus-visible:scale-105">
                 <Play className="size-6 translate-x-0.5" fill="currentColor" aria-hidden="true" />
               </span>
-              <span className="absolute inset-x-0 bottom-2 px-3 text-center text-[0.7rem] text-white/75">Loads from youtube.com when you press play</span>
+              <span className="absolute inset-x-0 bottom-2 px-3 text-center text-[0.7rem] text-white/75">{t('Loads from youtube.com when you press play')}</span>
             </button>
           ) : (
             <div className="grid size-full place-items-center p-4">
@@ -72,8 +73,8 @@ function VideoNodeImpl({ id, data, selected }: NodeProps<VideoCard>) {
                   ref={input}
                   dir="ltr"
                   inputMode="url"
-                  placeholder="Paste a YouTube link"
-                  aria-label="YouTube link"
+                  placeholder={t('Paste a YouTube link')}
+                  aria-label={t('YouTube link')}
                   onBlur={commitUrl}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur()

@@ -1,4 +1,5 @@
 import { useUiStore, type ToastKind, type ToastOptions } from '@/stores/ui-store'
+import { t } from '@/i18n'
 
 type PushToast = (kind: ToastKind, message: string, options?: ToastOptions) => void
 
@@ -17,7 +18,7 @@ export function offerUpdate(
     id: 'sw-update',
     sticky: true,
     action: {
-      label: 'Reload',
+      label: t('Reload'),
       run: () => {
         container.addEventListener('controllerchange', reload, { once: true })
         worker.postMessage({ type: 'SKIP_WAITING' })

@@ -4,6 +4,7 @@ import { IconButton } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { useCanvasStore, useCanvasStoreApi } from '@/stores/canvas-store-context'
 import { countCards } from '../utils/tag-filter'
+import { t } from '@/i18n'
 
 /**
  * شارة تذكّر بأن تصفية وسم فعّالة وكم بطاقة ظهرت، وتتيح إلغاءها (أو Esc حين لا يوجد تحديد).
@@ -20,7 +21,7 @@ export function TagFilterPill() {
 
   return (
     <Panel position="top-center" className={cn(stacked ? 'mt-[calc(8.5rem+var(--safe-top))]!' : 'mt-[calc(4rem+var(--safe-top))]!')}>
-      <div className="flex items-center gap-1 rounded-full border border-line bg-raised py-1 pl-4 pr-1 text-sm shadow-pop">
+      <div className="flex items-center gap-1 rounded-full border border-line bg-raised py-1 ps-4 pe-1 text-sm shadow-pop">
         <p role="status" aria-live="polite" className="min-w-0">
           <span dir="auto" className="font-medium">
             #{tag}
@@ -29,7 +30,7 @@ export function TagFilterPill() {
             · {matching} of {total} {total === 1 ? 'card' : 'cards'}
           </span>
         </p>
-        <IconButton label="Show all cards (Esc)" onClick={() => api.getState().setTagFilter(null)} className="size-8">
+        <IconButton label={t('Show all cards (Esc)')} onClick={() => api.getState().setTagFilter(null)} className="size-8">
           <X className="size-4" aria-hidden="true" />
         </IconButton>
       </div>

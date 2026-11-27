@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { Viewport } from '@xyflow/react'
 import type { CanvasEdge } from '@/features/canvas/types/edges'
 import type { CanvasNode } from '@/features/canvas/types/nodes'
+import type { Viewpoint } from '@/features/canvas/types/viewpoints'
 import { createCanvasStore } from './canvas-store'
 import { CanvasStoreContext } from './canvas-store-context'
 
@@ -12,6 +13,7 @@ export interface InitialCanvas {
   nodes: CanvasNode[]
   edges: CanvasEdge[]
   viewport: Viewport
+  viewpoints?: Viewpoint[]
 }
 
 /**
@@ -26,7 +28,7 @@ export function CanvasStoreProvider({ children, initial }: { children: ReactNode
     const medium = window.matchMedia('(min-width: 768px)').matches
     const wide = window.matchMedia('(min-width: 1024px)').matches
     return createCanvasStore({
-      ...(initial ? { initialNodes: initial.nodes, initialEdges: initial.edges, initialViewport: initial.viewport } : {}),
+      ...(initial ? { initialNodes: initial.nodes, initialEdges: initial.edges, initialViewport: initial.viewport, initialViewpoints: initial.viewpoints ?? [] } : {}),
       // الخريطة المصغّرة ترسم مستطيلاً SVG لكل عنصر في اللوحة؛ فوق ~1500 عنصر تضاعف كلفة كل إطار تحريك،
       // فتبدأ مخفية في اللوحات الكبيرة (يظهرها المستخدم بزر الخريطة).
       minimapVisible: medium && (initial?.nodes.length ?? 0) <= LARGE_CANVAS_NODES,

@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 /**
  * تحويل أي خطأ إلى رسالة مفهومة للمستخدم. الفصل عن المكوّن يجعل القاعدة قابلة للاختبار دون DOM.
  */
@@ -31,23 +32,23 @@ function readMessage(error: unknown): string {
 
 export function describeError(error: unknown): ErrorSummary {
   const raw = readMessage(error).trim()
-  const detail = (raw === '' ? 'Unknown error' : raw).slice(0, DETAIL_MAX_LENGTH)
+  const detail = (raw === '' ? t('Unknown error') : raw).slice(0, DETAIL_MAX_LENGTH)
 
   if (CHUNK_FAILURE_PATTERNS.some((pattern) => pattern.test(raw))) {
     return {
       kind: 'chunk',
-      title: "This page couldn't load",
+      title: t('This page couldn\'t load'),
       message:
-        "A part of the app failed to download. This usually happens when you're offline, or when the app was updated while this tab was open. Reload to try again. Your saved workspaces aren't affected.",
+        t('A part of the app failed to download. This usually happens when you\'re offline, or when the app was updated while this tab was open. Reload to try again. Your saved workspaces aren\'t affected.'),
       detail,
     }
   }
 
   return {
     kind: 'unknown',
-    title: 'Something went wrong',
+    title: t('Something went wrong'),
     message:
-      'The app hit an unexpected problem. Reloading usually fixes it. Changes saved before the problem are kept in this browser, but your most recent edit may not have been saved.',
+      t('The app hit an unexpected problem. Reloading usually fixes it. Changes saved before the problem are kept in this browser, but your most recent edit may not have been saved.'),
     detail,
   }
 }

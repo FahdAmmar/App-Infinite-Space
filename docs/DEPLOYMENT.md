@@ -59,7 +59,8 @@ The full policy ships as `Content-Security-Policy-Report-Only`: the browser repo
 nothing. It was built from what the code does (no network requests, local fonts, pictures shown from `blob:` URLs,
 one inline script), but it could not be tried in a browser here, so it is not enforced yet.
 
-1. Open the deployed site with DevTools open on the **Console**.
+0. Locally first: `npm run build && npm run csp:preview` serves `dist/` with the policy **enforced**. Using the app in English and Arabic, exporting an image, and capturing an idea produced no violations in Chromium. This does not replace the check on the deployed site (headers are delivered by Vercel there).
+1. Open the deployed site with DevTools open on the **Console**. The page also keeps a small per-tab list of content-security reports (directive and origin only): after using the app, open *Data & backup*, press *Copy diagnostics*, and read the `CSP violations:` lines.
 2. Use the app: toggle the theme and the background effect, create a workspace, add a card, paste or upload an image,
    open a link card, export and import a workspace, open *Data & backup*, and reload on a `/w/<id>` address.
 3. If the Console shows no `[Report Only] Refused to …` lines, in `vercel.json` delete the enforced
@@ -71,6 +72,8 @@ If the inline script in `index.html` ever changes, its hash in the policy must c
 when they differ.
 
 ## Offline use and updates
+
+The Arabic dictionary and its font are not in the precache list; they are saved the first time Arabic is used.
 
 The build writes `dist/sw.js` (from `src/pwa/sw.template.js`) and the app registers it in production only. It precaches the built files except the decorative 3D chunk and serves pages network-first (falling back to the cached shell after 4 seconds or when offline). A new deployment installs in the background; the app shows a "new version is ready" message and switches only when the user clicks *Reload*. `/sw.js` and `/manifest.webmanifest` fall under the existing no-cache rule for non-asset files, so an update is never hidden by the HTTP cache. After the first deployment, open DevTools → Application → Service Workers once and confirm it is active. `npm run size:check` fails the build if a chunk grows past its budget.
 

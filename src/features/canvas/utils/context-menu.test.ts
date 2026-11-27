@@ -20,7 +20,7 @@ describe('menuSubjects', () => {
 describe('buildContextMenu: empty canvas', () => {
   it('offers creation, and disables paste and select all that cannot work', () => {
     const entries = buildContextMenu({ kind: 'pane' }, { ...base, nodes: [] })
-    expect(ids(entries)).toEqual(['add-sticky', 'add-text', 'add-link', 'add-group', 'add-image', '-', 'paste', 'select-all', 'fit'])
+    expect(ids(entries)).toEqual(['add-sticky', 'add-text', 'add-link', 'add-checklist', 'add-shape', 'add-video', 'add-group', 'add-image', '-', 'paste', 'select-all', 'fit'])
     const disabled = entries.filter((entry) => entry !== 'separator' && entry.disabled).map((entry) => (entry as { id: string }).id)
     expect(disabled).toEqual(['paste', 'select-all', 'fit'])
   })
@@ -34,7 +34,7 @@ describe('buildContextMenu: empty canvas', () => {
 describe('buildContextMenu: a card', () => {
   it('offers the full card menu for one sticky note', () => {
     const entries = buildContextMenu({ kind: 'node', id: 'a' }, { ...base, selectedIds: ['a'] })
-    expect(ids(entries)).toEqual(['edit', 'duplicate', 'copy', 'cut', '-', 'connect', 'focus', 'front', 'back', 'copy-link', '-', 'delete'])
+    expect(ids(entries)).toEqual(['edit', 'duplicate', 'copy', 'cut', 'move', '-', 'connect', 'focus', 'front', 'back', 'copy-link', '-', 'delete'])
   })
 
   it('offers "clear focus" for the card that is already focused', () => {
@@ -45,7 +45,7 @@ describe('buildContextMenu: a card', () => {
 
   it('leaves out connect, focus and link for a group', () => {
     const entries = buildContextMenu({ kind: 'node', id: 'g' }, { ...base, selectedIds: ['g'] })
-    expect(ids(entries)).toEqual(['edit', 'duplicate', 'copy', 'cut', '-', 'front', 'back', '-', 'delete'])
+    expect(ids(entries)).toEqual(['edit', 'duplicate', 'copy', 'cut', 'move', '-', 'front', 'back', '-', 'delete'])
   })
 
   it('treats a card outside the selection as the only subject', () => {
@@ -55,7 +55,7 @@ describe('buildContextMenu: a card', () => {
 
   it('switches to selection-wide actions for several cards, with a count on delete', () => {
     const entries = buildContextMenu({ kind: 'node', id: 'a' }, { ...base, selectedIds: ['a', 'b'] })
-    expect(ids(entries)).toEqual(['duplicate', 'copy', 'cut', '-', 'front', 'back', '-', 'delete'])
+    expect(ids(entries)).toEqual(['duplicate', 'copy', 'cut', 'move', '-', 'front', 'back', '-', 'delete'])
     expect(entries.at(-1)).toMatchObject({ id: 'delete', label: 'Delete 2 items', danger: true })
   })
 

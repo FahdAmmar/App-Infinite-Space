@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from
 import { useUiStore } from '@/stores/ui-store'
 import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH, URL_MAX_LENGTH } from '../../utils/constants'
 import { normalizeUrl } from '../../utils/link-url'
+import { t } from '@/i18n'
 
 interface LinkValue {
   url: string
@@ -43,12 +44,12 @@ export function LinkContentEditor({ initial, onCommit, onExit }: LinkContentEdit
     const trimmed = url.trim()
     const normalized = trimmed === '' ? '' : normalizeUrl(trimmed)
     if (normalized === null && mode === 'strict') {
-      setError('Enter a valid web address, such as example.com or https://example.com/page.')
+      setError(t('Enter a valid web address, such as example.com or https://example.com/page.'))
       urlRef.current?.focus()
       return
     }
     if (normalized === null) {
-      useUiStore.getState().pushToast('info', 'The link address was not valid, so the previous address was kept.')
+      useUiStore.getState().pushToast('info', t('The link address was not valid, so the previous address was kept.'))
     }
     const next: LinkValue = {
       url: normalized ?? initial.url,
@@ -98,8 +99,8 @@ export function LinkContentEditor({ initial, onCommit, onExit }: LinkContentEdit
           }
         }}
         maxLength={URL_MAX_LENGTH}
-        placeholder="Paste a link (https://…)"
-        aria-label="Link address"
+        placeholder={t('Paste a link (https://…)')}
+        aria-label={t('Link address')}
         aria-invalid={error !== null}
         aria-describedby={error ? 'link-url-error' : undefined}
         inputMode="url"
@@ -124,8 +125,8 @@ export function LinkContentEditor({ initial, onCommit, onExit }: LinkContentEdit
           }
         }}
         maxLength={TITLE_MAX_LENGTH}
-        placeholder="Title (optional)"
-        aria-label="Title"
+        placeholder={t('Title (optional)')}
+        aria-label={t('Title')}
         dir="auto"
         autoComplete="off"
         className={fieldClass}
@@ -135,8 +136,8 @@ export function LinkContentEditor({ initial, onCommit, onExit }: LinkContentEdit
         value={description}
         onChange={(event) => setDescription(event.target.value)}
         maxLength={DESCRIPTION_MAX_LENGTH}
-        placeholder="Description (optional)"
-        aria-label="Description"
+        placeholder={t('Description (optional)')}
+        aria-label={t('Description')}
         dir="auto"
         className={`nowheel min-h-0 flex-1 resize-none ${fieldClass}`}
       />

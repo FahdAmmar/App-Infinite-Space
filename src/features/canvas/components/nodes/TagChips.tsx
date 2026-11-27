@@ -1,5 +1,6 @@
 import { cn } from '@/lib/cn'
 import { useCanvasStore, useCanvasStoreApi } from '@/stores/canvas-store-context'
+import { t } from '@/i18n'
 
 /**
  * وسوم العقدة كحبوب صغيرة (مرجعا 2 و3). اللون يرث لون النص فيناسب كل أنواع البطاقات والسمتين.
@@ -11,7 +12,7 @@ export function TagChips({ tags, className }: { tags: readonly string[]; classNa
   const active = useCanvasStore((state) => state.tagFilter?.toLowerCase() ?? null)
   if (tags.length === 0) return null
   return (
-    <ul aria-label="Tags" className={cn('flex flex-wrap gap-1.5', className)}>
+    <ul aria-label={t('Tags')} className={cn('flex flex-wrap gap-1.5', className)}>
       {tags.map((tag) => {
         const isActive = active === tag.toLowerCase()
         return (
@@ -19,7 +20,7 @@ export function TagChips({ tags, className }: { tags: readonly string[]; classNa
             <button
               type="button"
               aria-pressed={isActive}
-              title={isActive ? 'Show all cards' : `Show only cards tagged #${tag}`}
+              title={isActive ? t('Show all cards') : t('Show only cards tagged #{tag}', { tag })}
               onClick={(event) => {
                 event.stopPropagation()
                 api.getState().setTagFilter(isActive ? null : tag)

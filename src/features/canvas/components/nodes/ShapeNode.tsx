@@ -5,6 +5,7 @@ import { useCanvasStore, useCanvasStoreApi } from '@/stores/canvas-store-context
 import type { ShapeCard, ShapeKind } from '../../types/nodes'
 import { STICKY_COLORS, TITLE_MAX_LENGTH } from '../../utils/constants'
 import { NodeFrame } from './NodeFrame'
+import { t } from '@/i18n'
 
 /** الشكل نفسه: SVG بإحداثيات 0-100 يتمدد مع البطاقة، وvector-effect يُبقي سماكة الخط ثابتة مهما كان الحجم */
 function ShapeOutline({ shape }: { shape: ShapeKind }) {
@@ -37,7 +38,7 @@ function ShapeNodeImpl({ id, data, selected }: NodeProps<ShapeCard>) {
   }
 
   return (
-    <NodeFrame id={id} type="shape" selected={selected} editing={isEditing} status={data.status ?? 'none'} locked={data.locked === true}>
+    <NodeFrame id={id} type="shape" selected={selected} editing={isEditing} status={data.status ?? 'none'} dueDate={data.dueDate} locked={data.locked === true}>
       <div
         style={style}
         onDoubleClick={() => {
@@ -54,7 +55,7 @@ function ShapeNodeImpl({ id, data, selected }: NodeProps<ShapeCard>) {
               dir="auto"
               defaultValue={data.label}
               maxLength={TITLE_MAX_LENGTH}
-              aria-label="Shape text"
+              aria-label={t('Shape text')}
               onFocus={(event) => event.currentTarget.select()}
               onBlur={(event) => commit(event.currentTarget.value)}
               onKeyDown={(event) => {

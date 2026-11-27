@@ -5,6 +5,7 @@ import { HANDLE_SIDES } from '../types/edges'
 import type { CanvasNode } from '../types/nodes'
 import { DEFAULT_EDGE_DATA } from './constants'
 import { getAbsolutePosition, getNodeSize } from './group-utils'
+import { t } from '@/i18n'
 
 export type ConnectionCheck = { ok: true } | { ok: false; reason: string }
 
@@ -20,16 +21,16 @@ export function checkConnection(
   source: string | null | undefined,
   target: string | null | undefined,
 ): ConnectionCheck {
-  if (!source || !target) return { ok: false, reason: 'Pick two items to connect.' }
-  if (source === target) return { ok: false, reason: 'An item cannot be connected to itself.' }
+  if (!source || !target) return { ok: false, reason: t('Pick two items to connect.') }
+  if (source === target) return { ok: false, reason: t('An item cannot be connected to itself.') }
   const from = nodes.find((node) => node.id === source)
   const to = nodes.find((node) => node.id === target)
-  if (!from || !to) return { ok: false, reason: 'One of the items no longer exists.' }
+  if (!from || !to) return { ok: false, reason: t('One of the items no longer exists.') }
   if (from.type === 'group' || to.type === 'group') {
-    return { ok: false, reason: 'Groups organize items and cannot be connected. Connect the items inside instead.' }
+    return { ok: false, reason: t('Groups organize items and cannot be connected. Connect the items inside instead.') }
   }
   if (edges.some((edge) => edge.source === source && edge.target === target)) {
-    return { ok: false, reason: 'These items are already connected in that direction.' }
+    return { ok: false, reason: t('These items are already connected in that direction.') }
   }
   return { ok: true }
 }

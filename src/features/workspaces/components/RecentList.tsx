@@ -5,6 +5,7 @@ import type { WorkspaceMeta } from '../types/workspace'
 import { WORKSPACE_COLORS } from '../utils/constants'
 import { WorkspaceIcon } from './WorkspaceIcon'
 import { TruncatedText } from '@/components/ui/TruncatedText'
+import { t } from '@/i18n'
 
 interface RecentListProps {
   workspaces: readonly WorkspaceMeta[]
@@ -18,7 +19,7 @@ export function RecentList({ workspaces, now }: RecentListProps) {
   return (
     <section aria-labelledby="recent-heading" data-reveal="hero">
       <h2 id="recent-heading" className="text-sm font-semibold text-muted">
-        Pick up where you left off
+        {t('Pick up where you left off')}
       </h2>
       <ul className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         {workspaces.map((workspace) => (
@@ -26,7 +27,7 @@ export function RecentList({ workspaces, now }: RecentListProps) {
             <Link
               to={`/w/${workspace.id}`}
               style={{ '--ws': WORKSPACE_COLORS[workspace.color].hex } as CSSProperties}
-              className="flex items-center gap-3 rounded-full border border-line bg-surface py-2 pr-4 pl-2 transition-colors hover:bg-raised hover:border-[color-mix(in_oklab,var(--ws)_55%,var(--c-line))]"
+              className="flex items-center gap-3 rounded-full border border-line bg-surface py-2 pe-4 ps-2 transition-colors hover:bg-raised hover:border-[color-mix(in_oklab,var(--ws)_55%,var(--c-line))]"
             >
               <span className="ws-chip grid size-9 shrink-0 place-items-center rounded-full">
                 <WorkspaceIcon id={workspace.icon} className="size-[18px]" />
@@ -36,7 +37,7 @@ export function RecentList({ workspaces, now }: RecentListProps) {
                   <TruncatedText>{workspace.name}</TruncatedText>
                 </span>
                 <span className="block text-xs text-muted">
-                  Opened {formatRelativeTime(workspace.lastOpenedAt ?? workspace.updatedAt, now)}
+                  {t('Opened {time}', { time: formatRelativeTime(workspace.lastOpenedAt ?? workspace.updatedAt, now) })}
                 </span>
               </span>
             </Link>

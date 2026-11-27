@@ -93,15 +93,117 @@ describe('workspace store', () => {
     expect((await adapter.loadCanvas(copy?.id ?? '')).canvas?.nodes).toEqual([{ id: 'n' }])
   })
 
-  it('deletes a workspace and its canvas data', async () => {
+  it('moves a deleted workspace to the trash and keeps its canvas data', async () => {
+    const { adapter, store } = await setup()
+    const created = store.getState().createWorkspace(input)
+    store.getState().togglePinned(created.id)
+    await adapter.saveCanvas(created.id, { schemaVersion: 1, nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })
+
+    expect(await store.getState().deleteWorkspace(created.id)).toBe(true)
+    expect(store.getState().workspaces).toHaveLength(0)
+    expect(store.getState().trashed).toHaveLength(1)
+    expect(store.getState().trashed[0]?.pinned).toBeUndefined()
+    expect((await adapter.loadCanvas(created.id)).canvas).not.toBeNull()
+    // يُحفظ مع القائمة كي يراه تنظيف الصور وتبقى السلة بعد إعادة التحميل
+    const saved = (await adapter.loadWorkspaces()).workspaces
+    expect(saved).toHaveLength(1)
+    expect(saved[0]?.deletedAt).toBeTypeOf('number')
+  })
+
+  it('restores a workspace from the trash with its canvas', async () => {
     const { adapter, store } = await setup()
     const created = store.getState().createWorkspace(input)
     await adapter.saveCanvas(created.id, { schemaVersion: 1, nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })
-
     await store.getState().deleteWorkspace(created.id)
-    expect(store.getState().workspaces).toHaveLength(0)
+
+    expect(await store.getState().restoreWorkspace(created.id)).toBe(true)
+    expect(store.getState().trashed).toHaveLength(0)
+    expect(store.getState().workspaces.map((workspace) => workspace.id)).toEqual([created.id])
+    expect(store.getState().workspaces[0]?.deletedAt).toBeUndefined()
+    expect((await adapter.loadWorkspaces()).workspaces[0]?.deletedAt).toBeUndefined()
+  })
+
+  it('purges from the trash for good, removing meta and canvas', async () => {
+    const { adapter, store } = await setup()
+    const created = store.getState().createWorkspace(input)
+    await adapter.saveCanvas(created.id, { schemaVersion: 1, nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })
+    await store.getState().deleteWorkspace(created.id)
+
+    await store.getState().purgeWorkspace(created.id)
+    expect(store.getState().trashed).toHaveLength(0)
     expect((await adapter.loadCanvas(created.id)).canvas).toBeNull()
     expect((await adapter.loadWorkspaces()).workspaces).toHaveLength(0)
+  })
+
+  it('does not purge a workspace that is not in the trash', async () => {
+    const { adapter, store } = await setup()
+    const created = store.getState().createWorkspace(input)
+    await adapter.saveCanvas(created.id, { schemaVersion: 1, nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })
+    await store.getState().purgeWorkspace(created.id)
+    expect(store.getState().workspaces).toHaveLength(1)
+    expect((await adapter.loadCanvas(created.id)).canvas).not.toBeNull()
+  })
+
+  it('empties the whole trash', async () => {
+    const { store } = await setup()
+    const a = store.getState().createWorkspace(input)
+    const b = store.getState().createWorkspace({ ...input, name: 'Other' })
+    await store.getState().deleteWorkspace(a.id)
+    await store.getState().deleteWorkspace(b.id)
+    await store.getState().emptyTrash()
+    expect(store.getState().trashed).toHaveLength(0)
+  })
+
+  it('keeps a workspace in place when moving it to the trash could not be saved', async () => {
+    const adapter = {
+      loadWorkspaces: async () => ({ workspaces: [], discardedCount: 0, unreadable: false, backupKey: null }),
+      saveWorkspaces: async () => {
+        throw new StorageError('unknown', 'nope')
+      },
+      deleteCanvas: async () => undefined,
+      subscribeToExternalChanges: () => () => undefined,
+    } as unknown as StorageAdapter
+    const store = createWorkspaceStore(adapter)
+    await store.getState().hydrate()
+    const created = store.getState().createWorkspace(input)
+    expect(await store.getState().deleteWorkspace(created.id)).toBe(false)
+    expect(store.getState().workspaces).toHaveLength(1)
+    expect(store.getState().trashed).toHaveLength(0)
+  })
+
+  it('on startup, separates the trash and cleans up only what is past the retention period', async () => {
+    const base = new LocalStorageAdapter(new FakeStore())
+    const seed = createWorkspaceStore(base)
+    await seed.getState().hydrate()
+    const keep = seed.getState().createWorkspace(input)
+    const fresh = seed.getState().createWorkspace({ ...input, name: 'Fresh' })
+    const old = seed.getState().createWorkspace({ ...input, name: 'Old' })
+    for (const id of [fresh.id, old.id]) await base.saveCanvas(id, { schemaVersion: 1, nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })
+    await seed.getState().deleteWorkspace(fresh.id)
+    await seed.getState().deleteWorkspace(old.id)
+    const day = 24 * 60 * 60 * 1000
+    const list = (await base.loadWorkspaces()).workspaces.map((workspace) =>
+      workspace.id === old.id ? { ...workspace, deletedAt: Date.now() - 31 * day } : workspace.id === fresh.id ? { ...workspace, deletedAt: Date.now() - 5 * day } : workspace,
+    )
+    await base.saveWorkspaces(list)
+
+    const store = createWorkspaceStore(base)
+    await store.getState().hydrate()
+    await store.getState().flushSaves()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await store.getState().flushSaves()
+    expect(store.getState().workspaces.map((workspace) => workspace.id)).toEqual([keep.id])
+    expect(store.getState().trashed.map((workspace) => workspace.id)).toEqual([fresh.id])
+    expect((await base.loadCanvas(old.id)).canvas).toBeNull()
+    expect((await base.loadCanvas(fresh.id)).canvas).not.toBeNull()
+  })
+
+  it('does not adopt a workspace whose id is already in the trash', async () => {
+    const { store } = await setup()
+    const created = store.getState().createWorkspace(input)
+    await store.getState().deleteWorkspace(created.id)
+    expect(await store.getState().adoptWorkspaces([created])).toBe(true)
+    expect(store.getState().workspaces).toHaveLength(0)
   })
 
   it('markOpened sets lastOpenedAt without changing updatedAt', async () => {
@@ -251,5 +353,99 @@ describe('adoptWorkspaces', () => {
     vi.spyOn(adapter, 'saveWorkspaces').mockRejectedValue(new StorageError('quota', 'full'))
     await expect(store.getState().adoptWorkspaces([incoming('imp-2', 'Lost')])).resolves.toBe(false)
     expect(store.getState().workspaces.some((w) => w.id === 'imp-2')).toBe(false)
+  })
+})
+
+describe('snapshots', () => {
+  const canvas = (count: number) => ({
+    schemaVersion: 1 as const,
+    nodes: [],
+    edges: [],
+    viewport: { x: count, y: 0, zoom: 1 },
+  })
+
+  it('saves a hidden copy of the canvas that does not appear among the workspaces', async () => {
+    const { adapter, store } = await setup()
+    const ws = store.getState().createWorkspace(input)
+    await adapter.saveCanvas(ws.id, canvas(1))
+    const snapshot = await store.getState().createSnapshot(ws.id, 'Before changes')
+    expect(snapshot?.snapshotOf).toBe(ws.id)
+    expect(snapshot?.name).toBe('Before changes')
+    expect(store.getState().workspaces.map((w) => w.id)).toEqual([ws.id])
+    expect(store.getState().snapshots).toHaveLength(1)
+    expect((await adapter.loadCanvas(snapshot!.id)).canvas).not.toBeNull()
+    // يُحفظ مع القائمة (فيراه تنظيف الصور) ويُفصل عند التحميل
+    const saved = (await adapter.loadWorkspaces()).workspaces
+    expect(saved.filter((w) => w.snapshotOf !== undefined)).toHaveLength(1)
+  })
+
+  it('refuses a snapshot of a workspace that is not active', async () => {
+    const { store } = await setup()
+    expect(await store.getState().createSnapshot('missing', 'x')).toBeNull()
+    const ws = store.getState().createWorkspace(input)
+    await store.getState().deleteWorkspace(ws.id)
+    expect(await store.getState().createSnapshot(ws.id, 'x')).toBeNull()
+  })
+
+  it('keeps only the newest snapshots per workspace', async () => {
+    const { adapter, store } = await setup()
+    const ws = store.getState().createWorkspace(input)
+    await adapter.saveCanvas(ws.id, canvas(1))
+    const first = await store.getState().createSnapshot(ws.id, 'first')
+    for (let i = 0; i < 10; i++) await store.getState().createSnapshot(ws.id, `s${i}`)
+    expect(store.getState().snapshots.filter((s) => s.snapshotOf === ws.id)).toHaveLength(10)
+    expect(store.getState().snapshots.some((s) => s.id === first!.id)).toBe(false)
+    expect((await adapter.loadCanvas(first!.id)).canvas).toBeNull()
+  })
+
+  it('restores a snapshot over the canvas after taking a safety snapshot of the current state', async () => {
+    const { adapter, store } = await setup()
+    const ws = store.getState().createWorkspace(input)
+    await adapter.saveCanvas(ws.id, canvas(1))
+    const snapshot = await store.getState().createSnapshot(ws.id, 'old')
+    await adapter.saveCanvas(ws.id, canvas(2))
+    expect(await store.getState().restoreSnapshot(snapshot!.id, 'Before restore')).toBe(true)
+    expect((await adapter.loadCanvas(ws.id)).canvas?.viewport.x).toBe(1)
+    const safety = store.getState().snapshots.find((s) => s.name === 'Before restore')
+    expect((await adapter.loadCanvas(safety!.id)).canvas?.viewport.x).toBe(2)
+  })
+
+  it('does not restore when the workspace is gone or the snapshot is unknown', async () => {
+    const { store } = await setup()
+    expect(await store.getState().restoreSnapshot('nope', 'x')).toBe(false)
+  })
+
+  it('deletes one snapshot with its canvas', async () => {
+    const { adapter, store } = await setup()
+    const ws = store.getState().createWorkspace(input)
+    await adapter.saveCanvas(ws.id, canvas(1))
+    const snapshot = await store.getState().createSnapshot(ws.id, 'a')
+    await store.getState().deleteSnapshot(snapshot!.id)
+    expect(store.getState().snapshots).toHaveLength(0)
+    expect((await adapter.loadCanvas(snapshot!.id)).canvas).toBeNull()
+  })
+
+  it('removes the snapshots together with a workspace purged from the trash, but not before', async () => {
+    const { adapter, store } = await setup()
+    const ws = store.getState().createWorkspace(input)
+    await adapter.saveCanvas(ws.id, canvas(1))
+    const snapshot = await store.getState().createSnapshot(ws.id, 'a')
+    await store.getState().deleteWorkspace(ws.id)
+    expect(store.getState().snapshots).toHaveLength(1)
+    await store.getState().purgeWorkspace(ws.id)
+    expect(store.getState().snapshots).toHaveLength(0)
+    expect((await adapter.loadCanvas(snapshot!.id)).canvas).toBeNull()
+  })
+
+  it('separates snapshots from workspaces and trash on startup', async () => {
+    const { adapter, store } = await setup()
+    const ws = store.getState().createWorkspace(input)
+    await adapter.saveCanvas(ws.id, canvas(1))
+    await store.getState().createSnapshot(ws.id, 'a')
+    const reloaded = createWorkspaceStore(adapter)
+    await reloaded.getState().hydrate()
+    expect(reloaded.getState().workspaces.map((w) => w.id)).toEqual([ws.id])
+    expect(reloaded.getState().snapshots).toHaveLength(1)
+    expect(reloaded.getState().trashed).toHaveLength(0)
   })
 })

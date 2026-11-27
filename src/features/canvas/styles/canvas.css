@@ -194,6 +194,12 @@
   border-radius: 22px;
   color: color-mix(in oklab, var(--group-tint) 55%, var(--c-text));
 }
+.canvas-group-collapsed {
+  /* شريط واحد: حد متصل وخلفية أثقل كي يُقرأ عنصراً قائماً بذاته لا منطقة فارغة */
+  background: color-mix(in oklab, var(--group-tint) 18%, var(--c-surface));
+  border-style: solid;
+  border-radius: 14px;
+}
 .canvas-group-selected {
   border-style: solid;
   border-color: var(--c-accent);
@@ -237,6 +243,24 @@ button.tag-chip {
 .canvas-root[data-presenting] .react-flow__handle,
 .canvas-root[data-presenting] .react-flow__resize-control {
   display: none;
+}
+
+/* خطوط روابط [[…]]: أخف من الوصلة الحقيقية عمداً (منقّطة ورفيعة وشبه شفافة) كي لا تُخلط بها، ولا توهج عند المرور */
+.canvas-root .react-flow__edge .link-edge-path {
+  stroke: var(--edge-violet);
+  stroke-width: 1.6;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+  opacity: var(--link-line-opacity);
+  filter: none;
+  pointer-events: none;
+}
+
+/* نتائج البحث: حلقة متقطعة حول كل بطاقة مطابقة (حلقة التحديد متصلة، فالفرق ليس باللون وحده). تتبع استدارة البطاقة. */
+.canvas-root .react-flow__node.is-find-match {
+  outline: 2px dashed var(--c-accent);
+  outline-offset: 4px;
+  border-radius: 18px;
 }
 
 /* تصفية الوسم: البطاقات والوصلات غير المطابقة تخبو دون أن تختفي (تبقى قابلة للتحديد). المحددة تبقى واضحة. */
@@ -297,7 +321,7 @@ button.tag-chip {
   box-shadow: none;
   color: inherit;
   font-size: inherit;
-  text-align: left;
+  text-align: start;
 }
 .canvas-root .react-flow__node-group {
   width: auto;
@@ -446,4 +470,36 @@ button.tag-chip {
   outline: 2px dashed var(--c-accent, #7c6cf0);
   outline-offset: 3px;
   border-radius: 0.5rem;
+}
+
+/* العربية: React Flow يثبّت direction: ltr على جذره. نعيده rtl كي تنعكس لوحات الواجهة (الأدوات والتكبير والخصائص)
+   وصفوف البطاقات الداخلية؛ إحداثيات اللوحة نفسها (transform) لا تتأثر بالاتجاه. */
+html[dir='rtl'] .canvas-root .react-flow {
+  direction: rtl;
+}
+
+/* لكن direction: rtl على الجذر وحده يزيح كل بطاقة عن موضعها: عناصر React Flow المطلقة (البطاقات والأسهم والتحديد) تتحدد
+   بـ transform فقط دون left، فتقع في «الموضع الساكن» عند الحافة اليمنى لأبيها في الاتجاه rtl (إزاحة بعرض اللوحة)،
+   فتخرج البطاقات من الشاشة في الواجهة العربية. نُبقي طبقة الإحداثيات ltr (الحساب هندسي لا لغوي)، ونعيد rtl لمحتوى كل بطاقة. */
+html[dir='rtl'] .canvas-root .react-flow__viewport,
+html[dir='rtl'] .canvas-root .react-flow__nodesselection {
+  direction: ltr;
+}
+html[dir='rtl'] .canvas-root .react-flow__node {
+  direction: rtl;
+}
+
+/* العربية: لوحات React Flow (أدوات التكبير والخريطة المصغرة وقائمة البداية) تثبّت اتجاهها بخصائص left/right الفيزيائية،
+   فلا تنعكس بقلب direction وحده. نبدّل الجانبين هنا كي تطابق بقية الواجهة (اللوحات المنطقية تنعكس أصلاً). */
+html[dir='rtl'] .canvas-root .react-flow__panel.left {
+  left: auto;
+  right: 0;
+  margin-left: 0;
+  margin-right: calc(15px + var(--safe-right));
+}
+html[dir='rtl'] .canvas-root .react-flow__panel.right {
+  right: auto;
+  left: 0;
+  margin-right: 0;
+  margin-left: calc(15px + var(--safe-left));
 }

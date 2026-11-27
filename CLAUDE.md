@@ -17,14 +17,14 @@ Local-first visual thinking app: a dashboard of named workspaces plus a full-scr
 
 ## Conventions the code does not announce
 
-- Code comments are Arabic and explain *why*; identifiers, UI copy, tests, and docs are English.
+- Code comments are Arabic and explain *why*; identifiers, tests, and docs are English. UI copy is written in English inside `t('…')` (the Arabic interface looks it up): see `.claude/rules/i18n.md`.
 - Import through the `@/` alias (`src/`). Type-only imports use `import type` (lint-enforced). `any` is a lint error. `noUncheckedIndexedAccess` is on.
 - React Flow registries (`nodeTypes`, `edgeTypes`) are module-level constants; creating them inside a component remounts every node on each render.
 - A Zustand selector that returns an array or object is wrapped in `useShallow` (Zustand 5 loops otherwise).
 - A custom CSS class never starts with a Tailwind utility prefix such as `text-`: `cn()` (tailwind-merge) silently drops it.
 - Everything read from storage is untrusted and passes through `canvas-codec.ts`.
 - User text cut with an ellipsis uses `TruncatedText`, not `<bdi>` (it clips the wrong end of Arabic names), and a phone grid declares `grid-cols-1`. Details: `.claude/rules/styling-and-design.md`.
-- The inline theme script in `index.html` reads the `infinitespace:v1:ui` key and the `state.theme` field. Renaming either breaks first-paint theming.
+- The inline theme script in `index.html` reads the `infinitespace:v1:ui` key and the `state.theme`, `state.highContrast`, and `state.language` fields. Renaming any of them breaks first-paint theming and direction. Changing the script changes its CSP hash (`deploy:check` says which).
 
 ## Read before touching an area
 
@@ -36,6 +36,7 @@ Local-first visual thinking app: a dashboard of named workspaces plus a full-scr
 | Tailwind, tokens, themes, motion | `.claude/rules/styling-and-design.md` |
 | Links, images, stored data, dependencies | `.claude/rules/security.md` |
 | Tests and Playwright flows | `.claude/rules/testing.md` |
+| Any visible text, Arabic, right-to-left layout | `.claude/rules/i18n.md` |
 | Keyboard, focus, screen readers, touch | `.claude/rules/accessibility-and-motion.md` |
 | Large canvases, bundle size | `.claude/rules/performance.md` |
 | README, docs, ZIP delivery | `.claude/rules/documentation-and-delivery.md` |

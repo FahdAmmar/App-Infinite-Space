@@ -9,6 +9,8 @@ import { normalizeText } from '@/features/workspaces/utils/validation'
 import {
   WORKSPACE_COLOR_IDS,
   WORKSPACE_ICON_IDS,
+  PREVIEW_COLORS,
+  type PreviewColor,
   type PreviewKind,
   type PreviewRect,
   type WorkspaceColorId,
@@ -25,6 +27,7 @@ import {
   type StorageAdapter,
   type StoredCanvas,
 } from './storage-adapter'
+import { t } from '@/i18n'
 
 export const WORKSPACES_KEY = 'infinitespace:v1:workspaces'
 export const CANVAS_KEY_PREFIX = 'infinitespace:v1:canvas:'
@@ -83,6 +86,8 @@ function isIconId(value: unknown): value is WorkspaceIconId {
   return typeof value === 'string' && ICON_IDS.has(value)
 }
 
+const PREVIEW_COLOR_SET: ReadonlySet<string> = new Set<string>(PREVIEW_COLORS)
+
 function isPreviewKind(value: unknown): value is PreviewKind {
   return typeof value === 'string' && PREVIEW_KINDS.has(value)
 }
@@ -94,10 +99,10 @@ function sanitizePreview(value: unknown): PreviewRect[] {
   const rects: PreviewRect[] = []
   for (const item of value.slice(0, PREVIEW_MAX_RECTS)) {
     if (!isRecord(item)) continue
-    const { x, y, w, h, kind } = item
+    const { x, y, w, h, kind, color } = item
     if (!isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(w) || !isFiniteNumber(h)) continue
     if (!isPreviewKind(kind)) continue
-    rects.push({ x: clamp01(x), y: clamp01(y), w: clamp01(w), h: clamp01(h), kind })
+    rects.push({ x: clamp01(x), y: clamp01(y), w: clamp01(w), h: clamp01(h), kind, ...(typeof color === 'string' && PREVIEW_COLOR_SET.has(color) ? { color: color as PreviewColor } : {}) })
   }
   return rects
 }
@@ -139,6 +144,9 @@ export function sanitizeWorkspace(value: unknown, fallbackNow: number): Workspac
     lastOpenedAt: isFiniteNumber(value.lastOpenedAt) ? value.lastOpenedAt : null,
     nodeCount: isFiniteNumber(value.nodeCount) && value.nodeCount >= 0 ? Math.floor(value.nodeCount) : 0,
     preview: sanitizePreview(value.preview),
+    ...(value.pinned === true ? { pinned: true } : {}),
+    ...(isFiniteNumber(value.deletedAt) ? { deletedAt: Math.floor(value.deletedAt) } : {}),
+    ...(typeof value.snapshotOf === 'string' && value.snapshotOf.length > 0 && value.snapshotOf.length <= 128 ? { snapshotOf: value.snapshotOf } : {}),
   }
 }
 
@@ -197,12 +205,12 @@ export function toStorageError(error: unknown): StorageError {
       error.name === 'NS_ERROR_DOM_QUOTA_REACHED' || // Firefox
       error.code === 22 ||
       error.code === 1014
-    if (isQuota) return new StorageError('quota', 'Browser storage is full.', { cause: error })
+    if (isQuota) return new StorageError('quota', t('Browser storage is full.'), { cause: error })
     if (error.name === 'SecurityError') {
-      return new StorageError('unavailable', 'Browser storage is blocked.', { cause: error })
+      return new StorageError('unavailable', t('Browser storage is blocked.'), { cause: error })
     }
   }
-  return new StorageError('unknown', 'Browser storage failed.', { cause: error })
+  return new StorageError('unknown', t('Browser storage failed.'), { cause: error })
 }
 
 // ───────────── المحوّل ─────────────

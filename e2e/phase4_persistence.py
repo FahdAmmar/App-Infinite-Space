@@ -206,11 +206,17 @@ with sync_playwright() as p:
     check('the duplicate opens with the same content, image included', pg.locator('.react-flow__node').count() == final_nodes and pg.locator('.react-flow__node img').first.evaluate('i => i.complete && i.naturalWidth > 0'))
     copy_id = workspace_id()
 
-    # حذف الأصل: تُحذف لوحته ويبقى للنسخة محتواها
-    pg.goto(URL); pg.get_by_role('button', name='Actions for Persist test', exact=True).click(); pg.get_by_role('menuitem', name='Delete').click()
-    pg.locator('dialog[open]').get_by_role('button', name=__import__('re').compile('delete', __import__('re').I)).last.click(); pg.wait_for_timeout(500)
+    # حذف الأصل ينقله إلى السلة: لوحته تبقى (30 يوماً)، ويُحذف نهائياً من السلة فتذهب لوحته ويبقى للنسخة محتواها
+    pg.goto(URL); pg.get_by_role('button', name='Actions for Persist test', exact=True).click(); pg.get_by_role('menuitem', name='Move to Trash').click()
+    pg.locator('dialog[open]').get_by_role('button', name=__import__('re').compile('move to trash', __import__('re').I)).last.click(); pg.wait_for_timeout(500)
     canvases = pg.evaluate(IDB_ALL, ['infinitespace-canvases', 'canvases'])
-    check('deleting a workspace deletes its canvas but not the copy\'s', canvases is not None and [c['key'] for c in canvases] == [copy_id], str([c['key'] for c in (canvases or [])]))
+    check('moving a workspace to the Trash keeps its canvas data', canvases is not None and copy_id in [c['key'] for c in canvases] and len(canvases) == 2, str([c['key'] for c in (canvases or [])]))
+    pg.get_by_role('button', name='Data & backup').click(); pg.wait_for_timeout(300)
+    pg.locator('dialog[open]').get_by_role('button', name='Delete forever').first.click(); pg.wait_for_timeout(200)
+    pg.locator('dialog[open]').get_by_role('button', name='Delete forever').first.click(); pg.wait_for_timeout(600)
+    canvases = pg.evaluate(IDB_ALL, ['infinitespace-canvases', 'canvases'])
+    check('deleting from the Trash deletes its canvas but not the copy\'s', canvases is not None and [c['key'] for c in canvases] == [copy_id], str([c['key'] for c in (canvases or [])]))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
 
     # ───────────── مغادرة فورية ودمج ضغطات الأسهم ─────────────
     pg.get_by_role('link', name='Persist test (copy)').first.click(); pg.wait_for_selector('.react-flow__node'); pg.wait_for_timeout(500)
@@ -263,7 +269,7 @@ with sync_playwright() as p:
     sticky(500, 300, 'Fresh start'); wait_saved()
     canv = pg.evaluate(IDB_ALL, ['infinitespace-canvases', 'canvases'])
     still = pg.evaluate(IDB_ALL, ['infinitespace-canvases', 'backups'])
-    check('after saving new work the backup still holds the original content', any(b['key'] == f'canvas-backup:{cid}' and b['value'].get('schemaVersion') == 99 for b in still) and any(c['key'] == cid and c['value']['schemaVersion'] == 2 for c in canv))  # 2 = CANVAS_SCHEMA_VERSION (status/lock/new card types); the unreadable 99 above must still be refused
+    check('after saving new work the backup still holds the original content', any(b['key'] == f'canvas-backup:{cid}' and b['value'].get('schemaVersion') == 99 for b in still) and any(c['key'] == cid and c['value']['schemaVersion'] == 4 for c in canv))  # 4 = CANVAS_SCHEMA_VERSION (Phase 31: collapsed groups, saved views); the unreadable 99 above must still be refused
 
     # ───────────── عناصر تالفة ─────────────
     new_workspace('Damaged test'); did = workspace_id(); pg.goto(URL)

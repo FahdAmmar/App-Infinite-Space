@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn'
 import { useCanvasStore } from '@/stores/canvas-store-context'
 import { useUiStore } from '@/stores/ui-store'
 import { checklistKey, stepsFromKey } from '../utils/first-run'
+import { t } from '@/i18n'
 
 /**
  * قائمة «البدء السريع»: أربع خطوات تُشطب وحدها وتختفي حين تكتمل أو يغلقها المستخدم (مرة واحدة لكل المساحات).
@@ -15,16 +16,17 @@ import { checklistKey, stepsFromKey } from '../utils/first-run'
 export function FirstRunChecklist() {
   const key = useCanvasStore((state) => checklistKey(state.nodes, state.edges))
   const dismissed = useUiStore((state) => state.checklistDismissed)
-  const outlineOpen = useCanvasStore((state) => state.outlineOpen)
-  if (key === null || dismissed || outlineOpen) return null
+  // المخطط والنظرة العامة والخط الزمني تغطي هذه الزاوية: لا نزاحم أيّاً منها
+  const sidePanelOpen = useCanvasStore((state) => state.outlineOpen || state.overviewOpen || state.timelineOpen)
+  if (key === null || dismissed || sidePanelOpen) return null
   const steps = stepsFromKey(key)
 
   return (
     <Panel position="bottom-left" className="mb-[calc(2.25rem+var(--safe-bottom))]! max-sm:hidden [@media(max-height:560px)]:hidden">
-      <section aria-label="Getting started" className="w-60 rounded-2xl border border-line bg-surface/90 p-3 shadow-pop backdrop-blur-md">
+      <section aria-label={t('Getting started')} className="w-60 rounded-2xl border border-line bg-surface/90 p-3 shadow-pop backdrop-blur-md">
         <div className="flex items-center justify-between">
-          <h2 className="px-1 text-sm font-semibold">Getting started</h2>
-          <IconButton label="Hide the getting started list" onClick={() => useUiStore.getState().dismissChecklist()} className="size-7">
+          <h2 className="px-1 text-sm font-semibold">{t('Getting started')}</h2>
+          <IconButton label={t('Hide the getting started list')} onClick={() => useUiStore.getState().dismissChecklist()} className="size-7">
             <X className="size-4" aria-hidden="true" />
           </IconButton>
         </div>
@@ -38,7 +40,7 @@ export function FirstRunChecklist() {
                 {step.done && <Check className="size-3.5" strokeWidth={3} />}
               </span>
               <span className={cn(step.done && 'text-muted line-through')}>{step.label}</span>
-              <span className="sr-only">{step.done ? '(done)' : '(not done yet)'}</span>
+              <span className="sr-only">{step.done ? t('(done)') : t('(not done yet)')}</span>
             </li>
           ))}
         </ul>

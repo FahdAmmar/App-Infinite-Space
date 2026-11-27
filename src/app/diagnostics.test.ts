@@ -35,3 +35,16 @@ describe('buildDiagnostics', () => {
     expect(text).toContain('Page: /w/<workspace>')
   })
 })
+
+describe('buildDiagnostics with CSP reports', () => {
+  it('adds the recorded violations when they were collected', () => {
+    const text = buildDiagnostics({ ...input, cspViolations: [{ directive: 'script-src-elem', target: 'inline', disposition: 'report', count: 2 }] }, '/')
+    expect(text).toContain('CSP violations: 1 kind(s)')
+    expect(text).toContain('script-src-elem ← inline (report) ×2')
+  })
+
+  it('says none were recorded, and omits the section when not collected', () => {
+    expect(buildDiagnostics({ ...input, cspViolations: [] }, '/')).toContain('CSP violations: none recorded')
+    expect(buildDiagnostics(input, '/')).not.toContain('CSP')
+  })
+})

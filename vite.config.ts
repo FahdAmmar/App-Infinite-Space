@@ -63,5 +63,16 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
     restoreMocks: true,
+    // `npm run test:coverage`: يقيس الملفات التي يستوردها اختبار وحدة واحد على الأقل (135 من 242 ملفاً مصدرياً).
+    // عمداً بلا `include`: لو عددنا الملفات التي لا يستوردها أي اختبار (CanvasEditor وCommandPalette وDashboardPage...)
+    // لانخفضت النسبة إلى نحو 56%، وهذه الملفات تُختبر بفحوص المتصفح لا بالوحدة، فالرقم الأدنى لا يعبّر عن جودة الاختبار.
+    coverage: {
+      provider: 'v8',
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test-utils/**', 'src/main.tsx', 'src/**/*.d.ts', 'src/i18n/messages-ar.ts'],
+      reporter: ['text-summary', 'json-summary'],
+      reportsDirectory: 'coverage',
+      // القياس عند الإضافة: 89.2 / 84.7 / 85.9 / 90.2. الحدود أدناه بهامش نحو 2-3 نقاط: تنهار إن أُضيف كود كثير بلا اختبار.
+      thresholds: { statements: 87, branches: 83, functions: 84, lines: 88 },
+    },
   },
 })

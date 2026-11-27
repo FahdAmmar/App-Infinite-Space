@@ -1,7 +1,9 @@
 import type { XYPosition } from '@xyflow/react'
 import type { CanvasNode, GroupContainer } from '../types/nodes'
 import { isGroupNode } from '../types/nodes'
+import { withStatus } from './card-flags'
 import { NODE_SIZES } from './constants'
+import { collapsedGroupIds, isCollapsedGroup } from './group-collapse'
 
 /**
  * سلوك المجموعات (النسخة الأولى) — القواعد كلها في هذا الملف كي تُختبر بمعزل عن الواجهة:
@@ -13,6 +15,8 @@ import { NODE_SIZES } from './constants'
  * 4. حذف المجموعة لا يحذف أعضاءها: يُطلقون في أماكنهم على اللوحة (لا نفقد محتوى بسبب حذف إطار).
  * 5. لا تداخل بين المجموعات (لا مجموعة داخل مجموعة) في هذه النسخة؛ المجموعات لا تنضم لغيرها.
  * 6. المجموعات تأتي أولاً في مصفوفة العقد: React Flow يشترط أن يسبق الأب أبناءه، وتبقى المجموعة خلف العناصر.
+ * 7. المجموعة المطوية (group-collapse.ts) لا تلتقط عقداً جديدة، ولا يُعاد تقييم أعضائها المخفيين: ارتفاعها صار شريطاً،
+ *    ومراكز الأعضاء المخفيين تقع خارجه، فتقييمها كان سيطلقهم من المجموعة بصمت.
  */
 
 export interface Size {
@@ -77,21 +81,28 @@ function withoutParent(node: CanvasNode, abs: XYPosition): CanvasNode {
 }
 
 /** يعيد تقييم العضوية للعقد المحددة بمعرّفاتها. يعيد المصفوفة نفسها إن لم يتغير شيء. */
-export function reconcileMembership(nodes: CanvasNode[], ids: ReadonlySet<string>): CanvasNode[] {
-  const groups = nodes.filter(isGroupNode)
+export function reconcileMembership(nodes: CanvasNode[], ids: ReadonlySet<string>, now: number = Date.now()): CanvasNode[] {
+  // المطوية ليست هدفاً للالتقاط (الشريط لا يمثّل مساحتها السابقة)
+  const groups = nodes.filter((node): node is GroupContainer => isGroupNode(node) && !isCollapsedGroup(node))
   const hasParented = nodes.some((node) => node.parentId !== undefined)
   if (groups.length === 0 && !hasParented) return nodes
 
+  const collapsed = collapsedGroupIds(nodes)
   const byId = new Map(nodes.map((node) => [node.id, node]))
   let changed = false
   const next = nodes.map((node) => {
     if (isGroupNode(node) || !ids.has(node.id)) return node
+    // عضو مخفي في مجموعة مطوية: يبقى فيها (انظر القاعدة 7)
+    if (node.parentId !== undefined && collapsed.has(node.parentId)) return node
     const abs = getAbsolutePosition(node, byId)
     const { width, height } = getNodeSize(node)
     const target = findContainingGroup({ x: abs.x + width / 2, y: abs.y + height / 2 }, groups)
     if (target?.id === node.parentId) return node
     changed = true
-    return target ? withParent(node, target, abs) : withoutParent(node, abs)
+    if (!target) return withoutParent(node, abs)
+    const entered = withParent(node, target, abs)
+    // عمود ذكي: الدخول إلى مجموعة مربوطة بحالة يضبط الحالة في الخطوة نفسها (خطوة تراجع واحدة). الخروج لا يمسّ الحالة.
+    return target.data.column === undefined ? entered : withStatus(entered, target.data.column, now)
   })
   return changed ? sortGroupsFirst(next) : nodes
 }

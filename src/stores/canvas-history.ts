@@ -147,8 +147,64 @@ export class CanvasHistory {
     return entry.snapshot
   }
 
+  /** يتراجع عدة خطوات دفعة واحدة (القفز في قائمة السجل) ويعيد لقطة الهدف؛ null إن لم توجد خطوات */
+  undoMany(count: number, current: CanvasSnapshot, now: number): CanvasSnapshot | null {
+    let state = current
+    let moved = false
+    for (let i = 0; i < count; i += 1) {
+      // كل تراجع يدفع «الحالة الحالية» إلى المستقبل: نمرّر لقطة التراجع السابق حالةً حالية للتالي
+      const target = this.undo(state, now)
+      if (target === null) break
+      state = target
+      moved = true
+    }
+    return moved ? state : null
+  }
+
+  redoMany(count: number, current: CanvasSnapshot, now: number): CanvasSnapshot | null {
+    let state = current
+    let moved = false
+    for (let i = 0; i < count; i += 1) {
+      const target = this.redo(state, now)
+      if (target === null) break
+      state = target
+      moved = true
+    }
+    return moved ? state : null
+  }
+
+  /**
+   * أسماء الخطوات للقائمة. undo: من الأحدث إلى الأقدم (الأول هو الحالة الحالية)، redo: من الأقرب إلى الأبعد.
+   * اللقطة المخزنة في خطوة التراجع هي الحالة «قبل» التغيير، فاسم الخطوة هو الفرق بينها وبين لقطة التي تليها (أو الحالية للأحدث).
+   * ولقطة المستقبل هي الحالة «بعد» التغيير الذي ستعيده الإعادة.
+   */
+  describeSteps(current: CanvasSnapshot, describe: (before: CanvasSnapshot, after: CanvasSnapshot) => string): HistorySteps {
+    const undo: string[] = []
+    for (let i = this.past.length - 1; i >= 0; i -= 1) {
+      const entry = this.past[i]
+      if (entry === undefined) continue
+      const next = this.past[i + 1]
+      undo.push(describe(entry.snapshot, next === undefined ? current : next.snapshot))
+    }
+    const redo: string[] = []
+    for (let i = this.future.length - 1; i >= 0; i -= 1) {
+      const entry = this.future[i]
+      if (entry === undefined) continue
+      const before = this.future[i + 1]
+      redo.push(describe(before === undefined ? current : before.snapshot, entry.snapshot))
+    }
+    return { undo, redo }
+  }
+
   clear(): void {
     this.past = []
     this.future = []
   }
+}
+
+export interface HistorySteps {
+  /** من الأحدث (الحالة الحالية) إلى الأقدم */
+  undo: string[]
+  /** من الأقرب (التالي في الإعادة) إلى الأبعد */
+  redo: string[]
 }

@@ -1,5 +1,6 @@
 import type { CanvasEdgeData, EdgeColorId } from '../types/edges'
 import type { CreatableNodeKind, StickyColorId } from '../types/nodes'
+import { t } from '@/i18n'
 
 /**
  * ألوان الأوراق اللاصقة تتبع السمة (انظر متغيرات --sticky-* في styles/index.css):
@@ -9,14 +10,14 @@ import type { CreatableNodeKind, StickyColorId } from '../types/nodes'
  * ويصلح نفس النص للخريطة المصغّرة (fill: var(...)) ولأزرار الألوان.
  */
 export const STICKY_COLORS: Record<StickyColorId, { label: string; bg: string; border: string; ink: string }> = {
-  yellow: { label: 'Yellow', bg: 'var(--sticky-yellow-bg)', border: 'var(--sticky-yellow-border)', ink: 'var(--sticky-yellow-ink)' },
-  blue: { label: 'Blue', bg: 'var(--sticky-blue-bg)', border: 'var(--sticky-blue-border)', ink: 'var(--sticky-blue-ink)' },
-  green: { label: 'Green', bg: 'var(--sticky-green-bg)', border: 'var(--sticky-green-border)', ink: 'var(--sticky-green-ink)' },
-  pink: { label: 'Pink', bg: 'var(--sticky-pink-bg)', border: 'var(--sticky-pink-border)', ink: 'var(--sticky-pink-ink)' },
-  purple: { label: 'Purple', bg: 'var(--sticky-purple-bg)', border: 'var(--sticky-purple-border)', ink: 'var(--sticky-purple-ink)' },
-  neutral: { label: 'Neutral', bg: 'var(--sticky-neutral-bg)', border: 'var(--sticky-neutral-border)', ink: 'var(--sticky-neutral-ink)' },
-  orange: { label: 'Orange', bg: 'var(--sticky-orange-bg)', border: 'var(--sticky-orange-border)', ink: 'var(--sticky-orange-ink)' },
-  red: { label: 'Red', bg: 'var(--sticky-red-bg)', border: 'var(--sticky-red-border)', ink: 'var(--sticky-red-ink)' },
+  yellow: { label: t('Yellow'), bg: 'var(--sticky-yellow-bg)', border: 'var(--sticky-yellow-border)', ink: 'var(--sticky-yellow-ink)' },
+  blue: { label: t('Blue'), bg: 'var(--sticky-blue-bg)', border: 'var(--sticky-blue-border)', ink: 'var(--sticky-blue-ink)' },
+  green: { label: t('Green'), bg: 'var(--sticky-green-bg)', border: 'var(--sticky-green-border)', ink: 'var(--sticky-green-ink)' },
+  pink: { label: t('Pink'), bg: 'var(--sticky-pink-bg)', border: 'var(--sticky-pink-border)', ink: 'var(--sticky-pink-ink)' },
+  purple: { label: t('Purple'), bg: 'var(--sticky-purple-bg)', border: 'var(--sticky-purple-border)', ink: 'var(--sticky-purple-ink)' },
+  neutral: { label: t('Neutral'), bg: 'var(--sticky-neutral-bg)', border: 'var(--sticky-neutral-border)', ink: 'var(--sticky-neutral-ink)' },
+  orange: { label: t('Orange'), bg: 'var(--sticky-orange-bg)', border: 'var(--sticky-orange-border)', ink: 'var(--sticky-orange-ink)' },
+  red: { label: t('Red'), bg: 'var(--sticky-red-bg)', border: 'var(--sticky-red-border)', ink: 'var(--sticky-red-ink)' },
 }
 
 export const DEFAULT_STICKY_COLOR: StickyColorId = 'yellow'
@@ -67,6 +68,9 @@ export const MAX_FILES_PER_DROP = 12
 export const DESCRIPTION_MAX_LENGTH = 500
 export const URL_MAX_LENGTH = 2048
 export const GROUP_LABEL_MAX_LENGTH = 60
+/** حدود الشرائح: طول ملاحظات المتحدث، وأعلى رقم ترتيب يدوي مقبول عند القراءة (أكبر من حد العقد بكثير) */
+export const SLIDE_NOTES_MAX_LENGTH = 2000
+export const SLIDE_ORDER_MAX = 9_999
 export const EDGE_LABEL_MAX_LENGTH = 60
 /** حدود قائمة المهام: عدد العناصر وطول نص العنصر (يُفرضان عند الإدخال وعند القراءة) */
 export const CHECKLIST_LIMITS = { maxItems: 40, itemMaxLength: 160 } as const
@@ -78,13 +82,13 @@ export const TAG_MAX_LENGTH = 24
  * (بنفسجي ← وردي كما في المرجع الأول)، وباقي الألوان لون واحد (from = to).
  */
 export const EDGE_COLORS: Record<EdgeColorId, { label: string; from: string; to: string }> = {
-  gradient: { label: 'Gradient', from: 'var(--edge-from)', to: 'var(--edge-to)' },
-  violet: { label: 'Violet', from: 'var(--edge-violet)', to: 'var(--edge-violet)' },
-  pink: { label: 'Pink', from: 'var(--edge-pink)', to: 'var(--edge-pink)' },
-  blue: { label: 'Blue', from: 'var(--edge-blue)', to: 'var(--edge-blue)' },
-  green: { label: 'Green', from: 'var(--edge-green)', to: 'var(--edge-green)' },
-  amber: { label: 'Amber', from: 'var(--edge-amber)', to: 'var(--edge-amber)' },
-  neutral: { label: 'Neutral', from: 'var(--edge-neutral)', to: 'var(--edge-neutral)' },
+  gradient: { label: t('Gradient'), from: 'var(--edge-from)', to: 'var(--edge-to)' },
+  violet: { label: t('Violet'), from: 'var(--edge-violet)', to: 'var(--edge-violet)' },
+  pink: { label: t('Pink'), from: 'var(--edge-pink)', to: 'var(--edge-pink)' },
+  blue: { label: t('Blue'), from: 'var(--edge-blue)', to: 'var(--edge-blue)' },
+  green: { label: t('Green'), from: 'var(--edge-green)', to: 'var(--edge-green)' },
+  amber: { label: t('Amber'), from: 'var(--edge-amber)', to: 'var(--edge-amber)' },
+  neutral: { label: t('Neutral'), from: 'var(--edge-neutral)', to: 'var(--edge-neutral)' },
 }
 
 export const DEFAULT_EDGE_DATA: CanvasEdgeData = {
@@ -124,10 +128,13 @@ export function getResizeLimits(type: keyof typeof NODE_SIZES | 'image'): Resize
 
 /** ألوان النص المقترحة للورقة اللاصقة (null = لون الورقة الافتراضي الذي يتبع السمة) */
 export const TEXT_COLORS: ReadonlyArray<{ id: string; label: string; value: string | null }> = [
-  { id: 'default', label: 'Default', value: null },
-  { id: 'white', label: 'White', value: '#ffffff' },
-  { id: 'dark', label: 'Dark', value: '#1e1e1e' },
-  { id: 'violet', label: 'Violet', value: '#6d4bd8' },
-  { id: 'rose', label: 'Rose', value: '#c0264b' },
-  { id: 'green', label: 'Green', value: '#17703f' },
+  { id: 'default', label: t('Default'), value: null },
+  { id: 'white', label: t('White'), value: '#ffffff' },
+  { id: 'dark', label: t('Dark'), value: '#1e1e1e' },
+  { id: 'violet', label: t('Violet'), value: '#6d4bd8' },
+  { id: 'rose', label: t('Rose'), value: '#c0264b' },
+  { id: 'green', label: t('Green'), value: '#17703f' },
 ]
+
+/** المشاهد المحفوظة: عدد معقول لقائمة تُتصفح بنظرة، واسم قصير كاسم المجموعة */
+export const VIEWPOINT_LIMITS = { max: 20, nameMaxLength: 60 } as const
