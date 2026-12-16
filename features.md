@@ -1,7 +1,7 @@
 # Features
 
 Every feature we have worked on or planned, in plain words, grouped by what it helps you do. ✅ means it is built **and** its
-automated checks pass; ⬜ means it is not built yet. Counts: 99 done, 17 not done. Details live in
+automated checks pass; ⬜ means it is not built yet. Counts: 103 done, 17 not done. Details live in
 [docs/FEATURES.md](docs/FEATURES.md) (what the app does today), [docs/LIMITATIONS.md](docs/LIMITATIONS.md) (known gaps), and one
 file per later phase (listed at the end).
 
@@ -93,6 +93,10 @@ file per later phase (listed at the end).
 - ✅ **Blocks connections:** blocked cards are marked; the critical path is highlighted; dependency loops are reported.
 - ✅ **Review ideas:** forgotten cards (14/30/90 days), unconnected cards, and a random old idea to revisit.
 - ✅ **Weekly review:** a guided walk through Inbox, overdue, due soon, forgotten, and unconnected cards, ending with what you finished.
+- ✅ **What should I do now?:** a command that jumps to the most urgent unblocked card and names the next two.
+- ✅ **Calendar export:** unfinished due dates as an `.ics` file (one-time copy, does not sync).
+- ✅ **Argument balance:** in Review ideas, shows what supports and opposes each idea, weakest first.
+- ✅ **Idea growth replay:** a slider that shows cards appearing in creation order; deleted cards are not replayed.
 
 ## 7. Layout tools
 
@@ -141,6 +145,7 @@ file per later phase (listed at the end).
 
 - ✅ **Arabic and right-to-left interface:** the whole interface, mirrored layout, the Cairo font loaded only for Arabic.
 - ✅ **Themes:** dark, light, follow the system, and high contrast.
+- ✅ **Color palettes:** six palettes (Ember, Ocean, Forest, Lavender, Blossom, Graphite) that work with every mode; a picker next to the light/dark button, the *Data & backup* dialog and the command palette on phones; applied before first paint (phase 33).
 - ✅ **Phone layout:** a single "+" button, one-row zoom bar, bars that avoid notches.
 - ✅ **Motion and a decorative 3D backdrop** that switch off for reduced motion or weak devices.
 - ✅ **Getting-started list** that ticks itself (add a card, connect, tag, group).
@@ -172,4 +177,4 @@ These need a server, accounts, or sending content off the device, which changes 
 Phases 7 to 17 are described in [docs/FEATURES.md](docs/FEATURES.md); later phases have their own file:
 [18](docs/FEATURES-PHASE-18.md) (new cards and tools), [19](docs/FEATURES-PHASE-19.md) (planning),
 [20](docs/FEATURES-PHASE-20.md) (dates and dependencies), [21](docs/FEATURES-PHASE-21.md) (Arabic and image export),
-[22](docs/FEATURES-PHASE-22.md) (linking ideas and safer data), [23](docs/FEATURES-PHASE-23.md) (connecting ideas and the weekly habit), [30](docs/FEATURES-PHASE-30.md) (canvas tools and presentations), [31](docs/FEATURES-PHASE-31.md) (collapsing groups, saved views, backlinks from other workspaces), and [32](docs/FEATURES-PHASE-32.md) (link lines, card graph, find highlights, connection ends).
+[22](docs/FEATURES-PHASE-22.md) (linking ideas and safer data), [23](docs/FEATURES-PHASE-23.md) (connecting ideas and the weekly habit), [30](docs/FEATURES-PHASE-30.md) (canvas tools and presentations), [31](docs/FEATURES-PHASE-31.md) (collapsing groups, saved views, backlinks from other workspaces), [32](docs/FEATURES-PHASE-32.md) (link lines, card graph, find highlights, connection ends), and [33](docs/FEATURES-PHASE-33.md) (theme color palettes).

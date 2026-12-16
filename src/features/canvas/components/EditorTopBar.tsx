@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn'
 import { useCanvasStore, useCanvasStoreApi } from '@/stores/canvas-store-context'
 import { LogoMark } from '@/components/ui/Logo'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
+import { PalettePicker } from '@/components/ui/PalettePicker'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import type { WorkspaceMeta } from '@/features/workspaces/types/workspace'
 import { usePersistence } from '../persistence/persistence-context'
@@ -63,6 +64,10 @@ export function EditorTopBar({ workspace }: { workspace: WorkspaceMeta }) {
         </div>
         <div className="grid size-11 place-items-center rounded-full border border-line bg-surface shadow-pop max-sm:hidden">
           <ThemeToggle />
+        </div>
+        {/* مثل زر السمة: يختفي على الهاتف ويبقى متاحاً هناك من لوحة الأوامر (أوامر «Theme color») */}
+        <div className="grid size-11 place-items-center rounded-full border border-line bg-surface shadow-pop max-sm:hidden">
+          <PalettePicker />
         </div>
       </div>
     </header>

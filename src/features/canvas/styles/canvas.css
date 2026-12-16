@@ -6,7 +6,7 @@
 .canvas-root .react-flow.dark,
 .canvas-root .react-flow.light {
   --xy-background-color: var(--c-bg);
-  --xy-background-pattern-color: color-mix(in oklab, var(--c-text) 15%, transparent);
+  --xy-background-pattern-color: color-mix(in oklab, var(--c-text) 6%, transparent);
   --xy-selection-background-color: color-mix(in oklab, var(--c-accent) 10%, transparent);
   --xy-selection-border: 1px solid var(--c-accent);
   --xy-resize-background-color: var(--c-accent);
@@ -97,15 +97,14 @@
 /* ───────────── المرحلة 3: الوصلات والمقابض والمجموعات والوسوم ───────────── */
 
 /*
- * مقابض الوصل: حلقات صغيرة على جوانب البطاقة (مرجع 1). تظهر عند المرور أو التحديد أو أثناء الوصل،
- * ومنطقة لمس أوسع من الحلقة المرئية (::after) كي يسهل التقاطها بالإصبع.
- * نستخدم الخاصية scale بدل transform لأن React Flow يضع transform: translate على المقبض لموضعته.
+ * Connection ports. Left and right stay visible so cards read as linked nodes; top and bottom appear on hover or selection.
+ * `scale` is used instead of `transform` because React Flow positions handles with transform.
  */
 .canvas-root .connect-handle {
   width: 12px;
   height: 12px;
   background: var(--c-bg);
-  border: 2px solid var(--c-accent);
+  border: 2px solid var(--edge-from);
   border-radius: 999px;
   opacity: 0;
   transition:
@@ -119,6 +118,8 @@
   inset: -9px;
   border-radius: 999px;
 }
+.canvas-root .connect-handle.react-flow__handle-left,
+.canvas-root .connect-handle.react-flow__handle-right,
 .canvas-root .react-flow__node:hover .connect-handle,
 .canvas-root .react-flow__node.selected .connect-handle,
 .canvas-root[data-connecting='true'] .connect-handle,
@@ -129,10 +130,11 @@
 .canvas-root .connect-handle.connectingfrom,
 .canvas-root .connect-handle.valid {
   scale: 1.3;
-  background: var(--c-accent);
+  background: var(--edge-from);
 }
+/* Ports stay drawn under the Hand tool (wires must not look detached) but cannot be dragged */
 .canvas-root[data-tool='hand'] .connect-handle {
-  display: none;
+  pointer-events: none;
 }
 
 /* مصدر الوصل المعلّق (أداة الوصل بالنقر): إطار منقّط حول البطاقة الأولى */
@@ -331,7 +333,7 @@ button.tag-chip {
 .canvas-root[data-multi-select='true'] .react-flow__resize-control {
   display: none;
 }
-.canvas-root[data-multi-select='true'] .react-flow__node.selected:not(:hover) .connect-handle {
+.canvas-root[data-multi-select='true'] .react-flow__node.selected:not(:hover) .connect-handle:is(.react-flow__handle-top, .react-flow__handle-bottom) {
   opacity: 0;
 }
 
@@ -487,6 +489,10 @@ html[dir='rtl'] .canvas-root .react-flow__nodesselection {
 }
 html[dir='rtl'] .canvas-root .react-flow__node {
   direction: rtl;
+}
+/* Node toolbars are positioned by transform only, so in RTL they need an explicit left edge or they land one canvas-width away */
+html[dir='rtl'] .canvas-root .react-flow__node-toolbar {
+  left: 0;
 }
 
 /* العربية: لوحات React Flow (أدوات التكبير والخريطة المصغرة وقائمة البداية) تثبّت اتجاهها بخصائص left/right الفيزيائية،

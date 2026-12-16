@@ -9,7 +9,7 @@
  * ───────────── Design tokens ─────────────
  * القيم مأخوذة من عينات لونية فعلية لصور المرجع الست (لا من التخمين):
  *  - الداكن: لوحة شبه سوداء بحدود رفيعة (مرجع 1: #000، مراجع 3-4: #181818 / #1C1C1C)،
- *    والزر الرئيسي أبيض (#FCFCFC) بنص أسود، ولمسة بنفسجية (مراجع 2-4) للتحديد والروابط.
+ *    والزر الرئيسي أبيض (#FCFCFC) بنص أسود، Selection and links use an orange accent.
  *  - الفاتح: رمادي محايد #F2F2F2 ولوحات بيضاء (مرجع 5 - Miro)، والزر الرئيسي أسود.
  * كل الألوان متغيرات CSS تتبدل مع data-theme، فلا نحتاج صنف dark: في أي مكوّن.
  */
@@ -22,8 +22,8 @@
   --c-line: #28282d;
   --c-text: #f4f4f5;
   --c-muted: #8f8f99;
-  --c-accent: #a78bfa;
-  --c-accent-ink: #120d2b;
+  --c-accent: #ff8a3d;
+  --c-accent-ink: #1f0e02;
   /* خريطة البطاقات: لمعان وإشباع ثابتان لكل سمة، والصبغة تُحسب من ترتيب المساحة (oklch يحفظ التباين مع تغيّر الصبغة) */
   --graph-l: 0.74;
   --graph-c: 0.15;
@@ -35,14 +35,14 @@
   --c-danger-ink: #2b0710;
   --c-success: #6fd3a0;
   --c-dot: rgb(255 255 255 / 0.08);
-  --c-dot-lit: rgb(167 139 250 / 0.6);
+  --c-dot-lit: rgb(255 138 61 / 0.6);
   --sh-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 28px -16px rgb(0 0 0 / 0.9);
   --sh-card-hover: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 22px 40px -18px rgb(0 0 0 / 1);
   --sh-pop: 0 18px 50px -12px rgb(0 0 0 / 0.85);
 
-  /* تدرج الروابط (يُستخدم في المرحلة 3): بنفسجي ← وردي كما في مرجع 1 */
-  --edge-from: #8458f0;
-  --edge-to: #f472b6;
+  /* Default connection gradient */
+  --edge-from: #ff7a1f;
+  --edge-to: #ffb066;
   --edge-violet: #a78bfa;
   --edge-pink: #f472b6;
   --edge-blue: #60a5fa;
@@ -89,7 +89,7 @@
   --c-line: #e1e1e5;
   --c-text: #111113;
   --c-muted: #5f5f69;
-  --c-accent: #6a43f0;
+  --c-accent: #a94d08;
   --c-accent-ink: #ffffff;
   --graph-l: 0.52;
   --graph-c: 0.17;
@@ -100,13 +100,13 @@
   --c-danger-ink: #ffffff;
   --c-success: #1f7a4c;
   --c-dot: rgb(17 17 19 / 0.1);
-  --c-dot-lit: rgb(106 67 240 / 0.5);
+  --c-dot-lit: rgb(169 77 8 / 0.5);
   --sh-card: 0 1px 2px rgb(17 17 19 / 0.06), 0 12px 26px -16px rgb(17 17 19 / 0.28);
   --sh-card-hover: 0 1px 2px rgb(17 17 19 / 0.08), 0 22px 36px -18px rgb(17 17 19 / 0.38);
   --sh-pop: 0 18px 44px -14px rgb(17 17 19 / 0.35);
 
-  --edge-from: #6a43f0;
-  --edge-to: #e0529c;
+  --edge-from: #b4530a;
+  --edge-to: #d06a0c;
   --edge-violet: #6a43f0;
   --edge-pink: #e0529c;
   --edge-blue: #2563eb;
@@ -145,12 +145,140 @@
   --status-done: #1f8a5b;
 }
 
+/*
+ * ───────────── لوحات الألوان (data-palette) ─────────────
+ * بُعد مستقل عن data-theme: تُبدّل الصبغة (الخلفيات والتمييز وتدرج الوصلات) فوق الوضع الحالي. اللوحة الأصلية «ember» بلا كتلة:
+ * قيم :root أعلاه هي مصدرها. الأوراق اللاصقة وألوان الحالة والخطر ثابتة لأن لونها معنى لا زينة.
+ * الترتيب مقصود: هذه الكتل (خصوصية 0,3,0) تسبق كتل التباين العالي (0,3,0 أيضاً) كي يغلب التباين العالي عند التعارض،
+ * وتليها كتل «لوحة + تباين عالٍ» (0,4,0) التي تُبقي لون التمييز من اللوحة. palette.test.ts يحسب التتالي فعلياً ويفحص التباين.
+ */
+
+:root[data-theme='dark'][data-palette='ocean'] {
+  --c-bg: #080c12;
+  --c-surface: #0e141c;
+  --c-raised: #141c26;
+  --c-line: #1f2b38;
+  --c-muted: #8a98a8;
+  --c-accent: #4db2ff;
+  --c-accent-ink: #021426;
+  --c-dot-lit: rgb(77 178 255 / 0.6);
+  --edge-from: #2b9cff;
+  --edge-to: #7cc8ff;
+}
+
+:root[data-theme='light'][data-palette='ocean'] {
+  --c-bg: #eef3f8;
+  --c-surface: #ffffff;
+  --c-raised: #ffffff;
+  --c-line: #d9e2ec;
+  --c-muted: #566575;
+  --c-accent: #0b5fa8;
+  --c-accent-ink: #ffffff;
+  --c-dot-lit: rgb(11 95 168 / 0.5);
+  --edge-from: #0b5fa8;
+  --edge-to: #2a7fcb;
+}
+
+:root[data-theme='dark'][data-palette='forest'] {
+  --c-bg: #08100c;
+  --c-surface: #0e1812;
+  --c-raised: #14201a;
+  --c-line: #1f2e25;
+  --c-muted: #8aa092;
+  --c-accent: #5ddb94;
+  --c-accent-ink: #031a0d;
+  --c-dot-lit: rgb(93 219 148 / 0.6);
+  --edge-from: #2fc47a;
+  --edge-to: #8ae9b4;
+}
+
+:root[data-theme='light'][data-palette='forest'] {
+  --c-bg: #eef4f0;
+  --c-surface: #ffffff;
+  --c-raised: #ffffff;
+  --c-line: #d8e4dc;
+  --c-muted: #55665c;
+  --c-accent: #17753f;
+  --c-accent-ink: #ffffff;
+  --c-dot-lit: rgb(23 117 63 / 0.5);
+  --edge-from: #17753f;
+  --edge-to: #2e9458;
+}
+
+:root[data-theme='dark'][data-palette='lavender'] {
+  --c-bg: #0c0a12;
+  --c-surface: #131019;
+  --c-raised: #1a1622;
+  --c-line: #272238;
+  --c-muted: #9690a8;
+  --c-accent: #b39bff;
+  --c-accent-ink: #140a2e;
+  --c-dot-lit: rgb(179 155 255 / 0.6);
+  --edge-from: #8b6cff;
+  --edge-to: #c3b0ff;
+}
+
+:root[data-theme='light'][data-palette='lavender'] {
+  --c-bg: #f3f1f9;
+  --c-surface: #ffffff;
+  --c-raised: #ffffff;
+  --c-line: #e0dcee;
+  --c-muted: #615c75;
+  --c-accent: #5b3fd1;
+  --c-accent-ink: #ffffff;
+  --c-dot-lit: rgb(91 63 209 / 0.5);
+  --edge-from: #5b3fd1;
+  --edge-to: #7a60e6;
+}
+
+:root[data-theme='dark'][data-palette='blossom'] {
+  --c-bg: #120a0d;
+  --c-surface: #1a1014;
+  --c-raised: #22161b;
+  --c-line: #33202a;
+  --c-muted: #a8909a;
+  --c-accent: #ff7a9c;
+  --c-accent-ink: #2a0613;
+  --c-dot-lit: rgb(255 122 156 / 0.6);
+  --edge-from: #ff5c86;
+  --edge-to: #ffa3bb;
+}
+
+:root[data-theme='light'][data-palette='blossom'] {
+  --c-bg: #f9f0f3;
+  --c-surface: #ffffff;
+  --c-raised: #ffffff;
+  --c-line: #ecdce2;
+  --c-muted: #6f5a63;
+  --c-accent: #b3123f;
+  --c-accent-ink: #ffffff;
+  --c-dot-lit: rgb(179 18 63 / 0.5);
+  --edge-from: #b3123f;
+  --edge-to: #d23a64;
+}
+
+:root[data-theme='dark'][data-palette='graphite'] {
+  --c-accent: #d9d9de;
+  --c-accent-ink: #111113;
+  --c-dot-lit: rgb(217 217 222 / 0.6);
+  --edge-from: #a9a9b3;
+  --edge-to: #e4e4e8;
+}
+
+:root[data-theme='light'][data-palette='graphite'] {
+  --c-accent: #2b2b30;
+  --c-accent-ink: #ffffff;
+  --c-dot-lit: rgb(43 43 48 / 0.5);
+  --edge-from: #3a3a42;
+  --edge-to: #5f5f69;
+}
+
 /* تباين عالٍ: حدود وخطوط أوضح وألوان نص أقوى فوق السمة الحالية (الألوان وحدها لا تكفي؛ الحدود تتضخم أيضاً) */
 :root[data-theme='dark'][data-contrast='high'] {
   --c-line: #7a7a86;
   --c-text: #ffffff;
   --c-muted: #d0d0d8;
-  --c-accent: #c9bbff;
+  --c-accent: #ffb980;
   --c-dot: rgb(255 255 255 / 0.18);
   --c-danger: #ff9aa6;
 }
@@ -159,10 +287,22 @@
   --c-line: #6b6b76;
   --c-text: #000000;
   --c-muted: #2e2e35;
-  --c-accent: #4a2bd0;
+  --c-accent: #8a3c00;
   --c-dot: rgb(0 0 0 / 0.2);
   --c-danger: #a31229;
 }
+
+/* تباين عالٍ + لوحة: يحتفظ لون التمييز بصبغة اللوحة بقيمة أقوى (كل قيمة تبلغ 7:1 فأكثر فوق الخلفية) */
+:root[data-theme='dark'][data-contrast='high'][data-palette='ocean'] { --c-accent: #9fd4ff; }
+:root[data-theme='light'][data-contrast='high'][data-palette='ocean'] { --c-accent: #064a85; }
+:root[data-theme='dark'][data-contrast='high'][data-palette='forest'] { --c-accent: #a6f0c6; }
+:root[data-theme='light'][data-contrast='high'][data-palette='forest'] { --c-accent: #0f5c30; }
+:root[data-theme='dark'][data-contrast='high'][data-palette='lavender'] { --c-accent: #d0c2ff; }
+:root[data-theme='light'][data-contrast='high'][data-palette='lavender'] { --c-accent: #4527b8; }
+:root[data-theme='dark'][data-contrast='high'][data-palette='blossom'] { --c-accent: #ffb3c7; }
+:root[data-theme='light'][data-contrast='high'][data-palette='blossom'] { --c-accent: #8f0c31; }
+:root[data-theme='dark'][data-contrast='high'][data-palette='graphite'] { --c-accent: #ffffff; }
+:root[data-theme='light'][data-contrast='high'][data-palette='graphite'] { --c-accent: #000000; }
 
 /* ربط المتغيرات بأدوات Tailwind: bg-surface, text-ink, border-line ... */
 /* هوامش المناطق الآمنة (نتوء الشاشة ومؤشر الصفحة الرئيسية في الهواتف). متغيرات لا استخدام مباشر لـ env()

@@ -79,7 +79,7 @@ export const TAG_MAX_LENGTH = 24
 
 /**
  * ألوان الوصلات: متغيرات CSS تتبدل مع السمة. 'gradient' يرسم تدرجاً من from إلى to على طول الخط
- * (بنفسجي ← وردي كما في المرجع الأول)، وباقي الألوان لون واحد (from = to).
+ * (orange by default)، وباقي الألوان لون واحد (from = to).
  */
 export const EDGE_COLORS: Record<EdgeColorId, { label: string; from: string; to: string }> = {
   gradient: { label: t('Gradient'), from: 'var(--edge-from)', to: 'var(--edge-to)' },

@@ -5,6 +5,8 @@ import { selectSelectedIds } from '@/stores/canvas-selectors'
 import { LIMIT_REACHED } from '@/stores/canvas-store'
 import { useCanvasStore, useCanvasStoreApi } from '@/stores/canvas-store-context'
 import { useUiStore } from '@/stores/ui-store'
+import { PALETTES } from '@/lib/palette'
+import { paletteLabel } from '@/components/ui/palette-label'
 import { exportViewerToFile } from '@/features/workspaces/actions/transfer-actions'
 import { usePersistence } from '../persistence/persistence-context'
 import { useSnippetStore } from '@/stores/snippet-store'
@@ -100,6 +102,7 @@ export function CommandPalette({ workspaceId }: { workspaceId: string }) {
   const viewpoints = useCanvasStore((state) => state.viewpoints)
   const theme = useUiStore((state) => state.theme)
   const themeMode = useUiStore((state) => state.themeMode)
+  const palette = useUiStore((state) => state.palette)
   const highContrast = useUiStore((state) => state.highContrast)
   const snapToGrid = useUiStore((state) => state.snapToGrid)
   const showLinkEdges = useUiStore((state) => state.showLinkEdges)
@@ -129,6 +132,7 @@ export function CommandPalette({ workspaceId }: { workspaceId: string }) {
       if (placements.length > 0) moveNodes(placements)
       else ui().pushToast('info', t('No cards are overlapping.'))
     }
+    const insight = (kind: 'next' | 'calendar' | 'replay') => () => void import('./insight-commands').then((module) => module.runInsight(kind, api, flow))
     const setDue = (offsetDays: number | null) => state().setNodesDueDate(selectedIds(), offsetDays === null ? null : addDays(todayKey(), offsetDays))
     const toggleCriticalPath = () => {
       const { nodes, edges, criticalPathOn, setCriticalPathOn } = state()
@@ -262,6 +266,28 @@ export function CommandPalette({ workspaceId }: { workspaceId: string }) {
             if (snapshot) useUiStore.getState().pushToast('success', t('Snapshot saved. Restore it from the workspace menu on the dashboard.'))
           }),
       },
+      {
+        id: 'what-next',
+        title: t('What should I do now?'),
+        group: t('View'),
+        keywords: ['next', 'focus', 'today', 'priority', 'ماذا أعمل', 'التالي'],
+        run: insight('next'),
+      },
+      {
+        id: 'export-calendar',
+        title: t('Export due dates to a calendar (.ics)'),
+        group: t('View'),
+        keywords: ['ics', 'calendar', 'reminder', 'تقويم', 'تذكير'],
+        run: insight('calendar'),
+      },
+      { id: 'argument-balance', title: t('Argument balance: what supports and opposes each idea'), group: t('View'), keywords: ['supports', 'contradicts', 'evidence', 'objection', 'ميزان', 'حجج'], run: () => state().setReviewOpen(true) },
+      {
+        id: 'replay-growth',
+        title: t('Replay how this canvas grew'),
+        group: t('View'),
+        keywords: ['replay', 'timeline', 'history', 'growth', 'نمو', 'إعادة'],
+        run: insight('replay'),
+      },
       { id: 'review', title: t('Review ideas: forgotten and unconnected cards'), group: t('View'), keywords: ['stale', 'old', 'orphan', 'resurface', 'revisit', 'random', 'remind'], run: () => state().setReviewOpen(true) },
       { id: 'weekly-review', title: t('Start the weekly review (step by step)'), group: t('View'), keywords: ['routine', 'habit', 'overdue', 'forgotten', 'inbox', 'summary', 'week'], run: () => state().openWeeklyReview() },
       { id: 'present', title: t('Start presentation (each group is a slide)'), group: t('View'), hint: 'P', keywords: ['slides', 'present', 'show', 'talk', 'deck'], run: commands.startPresentation },
@@ -300,6 +326,15 @@ export function CommandPalette({ workspaceId }: { workspaceId: string }) {
       { id: 'snap', title: snapToGrid ? t('Turn off snap to grid') : t('Turn on snap to grid'), group: t('View'), keywords: ['align', 'dots'], run: () => ui().setSnapToGrid(!snapToGrid) },
       { id: 'theme', title: theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme'), group: t('View'), keywords: ['mode', 'appearance', 'dark', 'light'], run: () => ui().toggleTheme() },
       { id: 'theme-system', title: themeMode === 'system' ? t('Following the system appearance (switch the theme to stop)') : t('Follow the system appearance'), group: t('View'), keywords: ['theme', 'auto', 'automatic', 'dark', 'light', 'os'], run: () => ui().setThemeMode('system') },
+      // لوحات الألوان: على الهاتف لا يتسع الشريط العلوي لزر المنتقي، فهذه الأوامر طريقه هناك. تُستثنى الحالية لأن اختيارها بلا أثر.
+      // العنوان «Color palette» لا «Theme color» عمداً: البحث بكلمة theme يجب أن يبقى أول نتائجه أمر تبديل الفاتح/الداكن
+      ...PALETTES.filter((id) => id !== palette).map((id) => ({
+        id: `palette-${id}`,
+        title: t('Color palette: {name}', { name: paletteLabel(id) }),
+        group: t('View'),
+        keywords: ['theme', 'color', 'colour', 'palette', 'accent', 'appearance', id],
+        run: () => ui().setPalette(id),
+      })),
       { id: 'contrast', title: highContrast ? t('Turn off high contrast') : t('Turn on high contrast'), group: t('View'), keywords: ['accessibility', 'readable', 'appearance', 'borders'], run: () => ui().setHighContrast(!highContrast) },
       {
         id: 'compress-images',
@@ -336,7 +371,7 @@ export function CommandPalette({ workspaceId }: { workspaceId: string }) {
       list.push({ id: `open-${workspace.id}`, title: t('Open workspace: {name}', { name: workspace.name }), group: t('Go'), run: () => navigate(`/w/${workspace.id}`) })
     }
     return list.map(withArabicKeywords)
-  }, [api, canGoBack, canGoForward, savedSearches, commands, compressImages, flush, flow, focusId, groupStats, snippets, focusTargetId, hasSelection, minimapVisible, navigate, showLinkEdges, snapToGrid, tagFilter, tags, theme, themeMode, highContrast, viewpoints, workspaceId, workspaces])
+  }, [api, canGoBack, canGoForward, savedSearches, commands, compressImages, flush, flow, focusId, groupStats, snippets, focusTargetId, hasSelection, minimapVisible, navigate, showLinkEdges, snapToGrid, tagFilter, tags, theme, themeMode, palette, highContrast, viewpoints, workspaceId, workspaces])
 
   // موعد بلغة طبيعية: «الجمعة» أو «بعد أسبوعين» أو "next friday" تعرض صفاً يضبط موعد البطاقات المحددة.
   // الأوامر الثابتة (اليوم، غداً، بعد أسبوع) تغطي حالاتها فلا نكرر صفاً مطابقاً لها.

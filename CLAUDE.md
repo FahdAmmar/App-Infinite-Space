@@ -24,7 +24,7 @@ Local-first visual thinking app: a dashboard of named workspaces plus a full-scr
 - A custom CSS class never starts with a Tailwind utility prefix such as `text-`: `cn()` (tailwind-merge) silently drops it.
 - Everything read from storage is untrusted and passes through `canvas-codec.ts`.
 - User text cut with an ellipsis uses `TruncatedText`, not `<bdi>` (it clips the wrong end of Arabic names), and a phone grid declares `grid-cols-1`. Details: `.claude/rules/styling-and-design.md`.
-- The inline theme script in `index.html` reads the `infinitespace:v1:ui` key and the `state.theme`, `state.highContrast`, and `state.language` fields. Renaming any of them breaks first-paint theming and direction. Changing the script changes its CSP hash (`deploy:check` says which).
+- The inline theme script in `index.html` reads the `infinitespace:v1:ui` key and the `state.themeMode`, `state.palette`, `state.highContrast`, and `state.language` fields. Renaming any of them breaks first-paint theming and direction. Changing the script changes its CSP hash (`deploy:check` says which).
 
 ## Read before touching an area
 

@@ -34,6 +34,10 @@
         if (theme === 'light' || theme === 'dark') {
           document.documentElement.setAttribute('data-theme', theme);
         }
+        /* القائمة نفسها في src/lib/palette.ts (يفحص palette.test.ts تطابقهما)؛ القيمة المجهولة تُهمل فتبقى اللوحة الأصلية */
+        if (['ocean', 'forest', 'lavender', 'blossom', 'graphite'].indexOf(saved.palette) !== -1) {
+          document.documentElement.setAttribute('data-palette', saved.palette);
+        }
         if (saved.highContrast === true) {
           document.documentElement.setAttribute('data-contrast', 'high');
         }

@@ -120,6 +120,8 @@ export interface CanvasState {
   viewpointsOpen: boolean
   /** لوحة «مراجعة الأفكار» (أفكار منسية وبطاقات معزولة) مفتوحة؟ تتبادل المكان مع المخطط والنظرة العامة؛ لا تُحفظ. */
   reviewOpen: boolean
+  /** عدد البطاقات الظاهرة أثناء إعادة عرض النمو؛ null خارج العرض. حالة عابرة لا تُحفظ */
+  replayStep: number | null
   /** لوحة المراجعة تعرض المراجعة الأسبوعية الموجّهة بدل المراجعة العادية */
   reviewWeekly: boolean
   /** إبراز المسار الحرج للاعتماديات على اللوحة؟ حالة عرض لا تُحفظ. */
@@ -208,6 +210,7 @@ export interface CanvasState {
   setTagsOpen: (open: boolean) => void
   setMoveOpen: (open: boolean) => void
   setReviewOpen: (open: boolean) => void
+  setReplayStep: (step: number | null) => void
   setReviewWeekly: (weekly: boolean) => void
   /** يفتح لوحة المراجعة على المراجعة الأسبوعية */
   openWeeklyReview: () => void
@@ -383,6 +386,7 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
     moveOpen: false,
     viewpointsOpen: false,
     reviewOpen: false,
+    replayStep: null,
     reviewWeekly: false,
     criticalPathOn: false,
     presentation: null,
@@ -761,6 +765,7 @@ export function createCanvasStore(options: CanvasStoreOptions = {}): CanvasStore
     setOutlineOpen: (outlineOpen) => set(outlineOpen ? { outlineOpen, overviewOpen: false, reviewOpen: false } : { outlineOpen }),
     setOverviewOpen: (overviewOpen) => set(overviewOpen ? { overviewOpen, outlineOpen: false, reviewOpen: false } : { overviewOpen }),
     // الإغلاق يعيد المراجعة إلى وضعها العادي: الفتح التالي (R أو الأمر) يبدأ منها لا من الأسبوعية
+    setReplayStep: (replayStep) => set({ replayStep }),
     setReviewOpen: (reviewOpen) => set(reviewOpen ? { reviewOpen, outlineOpen: false, overviewOpen: false } : { reviewOpen, reviewWeekly: false }),
     setReviewWeekly: (reviewWeekly) => set({ reviewWeekly }),
     openWeeklyReview: () => set({ reviewOpen: true, reviewWeekly: true, outlineOpen: false, overviewOpen: false }),

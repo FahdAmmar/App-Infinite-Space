@@ -4,9 +4,10 @@ import { createId } from '@/lib/id'
 import type { WorkspaceSortKey } from '@/features/workspaces/types/workspace'
 
 import { DEFAULT_LANGUAGE, isLanguage, type Language } from '@/i18n/language'
+import { DEFAULT_PALETTE, isPalette, type Palette } from '@/lib/palette'
 import { isThemeMode, resolveTheme, systemPrefersDark, type Theme, type ThemeMode } from '@/lib/theme'
 
-export type { Theme, ThemeMode }
+export type { Palette, Theme, ThemeMode }
 export type ToastKind = 'success' | 'error' | 'info'
 
 export interface ToastAction {
@@ -35,6 +36,8 @@ interface UiState {
   theme: Theme
   /** تفضيل المستخدم: داكن أو فاتح أو تلقائي (يتبع النظام) */
   themeMode: ThemeMode
+  /** لوحة الألوان (الصبغة) فوق الوضع الحالي؛ مستقلة عن داكن/فاتح فيمكن الجمع بينهما */
+  palette: Palette
   /** تباين عالٍ: حدود وخطوط أوضح للقراءة، فوق السمة الحالية */
   highContrast: boolean
   /** قائمة التحقق الأولى على اللوحة: أُغلقت يدوياً؟ (تفضيل عام لكل المساحات) */
@@ -58,6 +61,7 @@ interface UiState {
   setThemeMode: (mode: ThemeMode) => void
   /** يعكس تغيّر تفضيل النظام على السمة المرسومة؛ لا أثر له إلا في الوضع التلقائي */
   syncSystemTheme: (systemDark: boolean) => void
+  setPalette: (palette: Palette) => void
   setHighContrast: (enabled: boolean) => void
   dismissChecklist: () => void
   setWorkspaceSort: (sort: WorkspaceSortKey) => void
@@ -83,6 +87,7 @@ export const useUiStore = create<UiState>()(
     (set) => ({
       theme: 'dark',
       themeMode: 'dark',
+      palette: DEFAULT_PALETTE,
       highContrast: false,
       checklistDismissed: false,
       workspaceSort: 'modified',
@@ -103,6 +108,7 @@ export const useUiStore = create<UiState>()(
       setThemeMode: (themeMode) => set({ themeMode, theme: resolveTheme(themeMode, systemPrefersDark()) }),
       syncSystemTheme: (systemDark) =>
         set((state) => (state.themeMode === 'system' ? { theme: resolveTheme('system', systemDark) } : state)),
+      setPalette: (palette) => set({ palette }),
       setHighContrast: (highContrast) => set({ highContrast }),
       dismissChecklist: () => set({ checklistDismissed: true }),
       setWorkspaceSort: (workspaceSort) => set({ workspaceSort }),
@@ -137,6 +143,7 @@ export const useUiStore = create<UiState>()(
       partialize: (state) => ({
         theme: state.theme,
         themeMode: state.themeMode,
+        palette: state.palette,
         highContrast: state.highContrast,
         checklistDismissed: state.checklistDismissed,
         workspaceSort: state.workspaceSort,
@@ -152,6 +159,7 @@ export const useUiStore = create<UiState>()(
         const saved = typeof persisted === 'object' && persisted !== null ? persisted : {}
         const theme = 'theme' in saved ? saved.theme : undefined
         const savedMode = 'themeMode' in saved ? saved.themeMode : undefined
+        const savedPalette = 'palette' in saved ? saved.palette : undefined
         const contrast = 'highContrast' in saved ? saved.highContrast : undefined
         const dismissed = 'checklistDismissed' in saved ? saved.checklistDismissed : undefined
         const sort = 'workspaceSort' in saved ? saved.workspaceSort : undefined
@@ -167,6 +175,8 @@ export const useUiStore = create<UiState>()(
           // الإصدارات السابقة حفظت theme فقط: نعتبره تفضيلاً صريحاً. القيم المجهولة ترجع للافتراضي
           themeMode,
           theme: resolveTheme(themeMode, systemPrefersDark()),
+          // قيمة مجهولة (إصدار أحدث أو تخزين تالف) ترجع إلى اللوحة الأصلية بدل أن تُترك سمة بلا كتلة CSS
+          palette: isPalette(savedPalette) ? savedPalette : current.palette,
           highContrast: typeof contrast === 'boolean' ? contrast : current.highContrast,
           checklistDismissed: typeof dismissed === 'boolean' ? dismissed : current.checklistDismissed,
           workspaceSort:

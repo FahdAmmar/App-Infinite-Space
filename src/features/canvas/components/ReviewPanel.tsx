@@ -11,6 +11,7 @@ import { nodeLabel } from '../utils/outline'
 import { buildReview, pickResurface, STALE_DAY_OPTIONS, type StaleDays } from '../utils/review'
 import { ReviewCardList as CardList } from './ReviewCardList'
 import { WeeklyReview } from './WeeklyReview'
+import { ArgumentBalanceSection } from './ArgumentBalanceSection'
 
 const EMPTY_NODES: readonly CanvasNode[] = []
 const EMPTY_EDGES: readonly CanvasEdge[] = []
@@ -104,6 +105,8 @@ function ReviewBody({ weekly, nodes, edges, commands, onClose }: { weekly: boole
               </p>
             )}
           </section>
+
+          <ArgumentBalanceSection nodes={nodes} edges={edges} onPick={commands.focusNode} />
 
           <section aria-label={t('Forgotten cards')} className="space-y-1.5">
             <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">{t('Forgotten cards')}</h3>

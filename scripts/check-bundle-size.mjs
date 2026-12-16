@@ -48,7 +48,9 @@ const entry = find(/^index-.*\.js$/)
 const editor = find(/^WorkspaceEditorPage-.*\.js$/)
 const firstLoad = closure(entry)
 // الرفع من 160 إلى 170 قرار واعٍ: نظام الترجمة وزر اللغة وتغليف نحو 770 نصاً بـ t() كلّفت نحو 11 KB (+7.6%) على التحميل الأول (149.8 ← 161.2)
-report('first load (entry + static imports)', `${entry} +${firstLoad.size - 1} chunks`, sumKb(firstLoad), 170)
+// الرفع من 170 إلى 173 قرار واعٍ: لوحات الألوان (المنتقي في رأس الصفحة الرئيسية + سجل اللوحات + 8 نصوص) كلّفت نحو 1.7 KB (169.9 ← 171.6)،
+// وكان الحد قبلها بلا هامش. المنتقي في التحميل الأول لأن زره في الرأس؛ تأجيل لوحته بـ LazyOnOpen يوفّر أقل من KB فلم يُعتمد.
+report('first load (entry + static imports)', `${entry} +${firstLoad.size - 1} chunks`, sumKb(firstLoad), 173)
 // المحرر: حزمته وما يحمّله ساكناً مما ليس في التحميل الأول (xyflow المشترك مع شريحة العرض مثلاً)
 report('editor route (lazy)', `${editor} + shared`, sumKb(closure(editor, firstLoad)), 138)
 
@@ -68,7 +70,8 @@ for (const file of files.filter((f) => f.endsWith('.js')).sort()) {
     report('other chunk', file, gzipKb(file), 30)
   }
 }
-for (const file of files.filter((f) => /^index-.*\.css$/.test(f))) report('entry CSS', file, gzipKb(file), 14)
+// الرفع من 14 إلى 14.5 قرار واعٍ: كتل 5 لوحات ألوان × الوضعين (+ كتل التباين العالي) كلّفت نحو 0.7 KB (13.4 ← 14.1)
+for (const file of files.filter((f) => /^index-.*\.css$/.test(f))) report('entry CSS', file, gzipKb(file), 14.5)
 
 if (failures.length > 0) {
   console.error(`\n${failures.length} budget(s) exceeded.`)

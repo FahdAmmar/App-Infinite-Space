@@ -12,13 +12,14 @@ paths:
 - Tailwind CSS 4 via `@tailwindcss/vite`. Colors, shadows, edge colors, and sticky colors are CSS variables in `src/styles/index.css`, defined per theme (`data-theme="dark"` default, `"light"`), and exposed to Tailwind through `@theme inline` (`bg-raised`, `text-ink`, `text-muted`, `border-line`, `text-danger`, `shadow-pop`, and so on).
 - Components use token utilities. A raw hex value in a component is a defect: it will be wrong in one of the two themes.
 - Check every visual change in **both** themes (and at 390 px width). Sticky colors are `--sticky-*` variables mirrored in `STICKY_COLORS`; add a color in both places and in both themes.
-- The inline script in `index.html` sets `data-theme` before first paint from `infinitespace:v1:ui` (`state.theme`). Keep that key and field stable.
+- The inline script in `index.html` sets `data-theme` (and `data-palette`, `data-contrast`, `lang`, `dir`) before first paint from `infinitespace:v1:ui`. Keep that key and its fields stable.
+- Color palettes (`data-palette`, list in `src/lib/palette.ts`) are a second axis next to `data-theme`. The default palette `ember` has no attribute and no CSS block. Every other palette needs a block per theme in `index.css` (placed before the high-contrast blocks), a high-contrast accent block, an entry in `PALETTE_SWATCHES`, and its id in the `index.html` script list (and then a new CSP hash in `vercel.json`); `palette.test.ts` and `theme-script.test.ts` fail if any of these is missing or low-contrast.
 
 ## Visual direction
 
-- Follow the reference look: near-black canvas with thin borders in dark mode, neutral `#F2F2F2` canvas with white panels in light mode, white (dark) or black (light) primary action, violet accent for selection.
+- Follow the reference look: near-black canvas with thin borders in dark mode, neutral `#F2F2F2` canvas with white panels in light mode, white (dark) or black (light) primary action, orange accent for selection and links.
 - Chrome floats: top pills, left tool rail, bottom creation dock, right properties panel, bottom-right zoom cluster. Do not add full-width bars to the editor.
-- Cards share a small header (icon and label); tags render as `#tag` chips; groups are dashed translucent frames with a title bar; connections are curved with a violet-to-pink gradient.
+- Cards share a small header (icon and label); tags render as `#tag` chips; groups are dashed translucent frames with a title bar; connections are curved with a orange gradient.
 - Take layout and color values from references only; no logos, icons, images, or text.
 
 ## Class hygiene

@@ -3,11 +3,15 @@
 // كي لا تتسرب إلى كود المتصفح، لذلك يُعلَّق خطأ غياب الأنواع هنا فقط.
 // @ts-expect-error node:fs بلا أنواع في هذا المشروع
 import { readdirSync, readFileSync, statSync } from 'node:fs'
+// @ts-expect-error node:url بلا أنواع في هذا المشروع
+import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { messagesAr } from './messages-ar'
 
-const SRC = new URL('..', import.meta.url).pathname
+// fileURLToPath لا pathname: على ويندوز يبقي pathname ترميز %20 وشرطة البداية فيصير المسار F:\F:\...،
+// ثم نوحّد الفواصل إلى / كي يبقى فحص test-utils أعلاه صالحاً على كل الأنظمة
+const SRC = fileURLToPath(new URL('..', import.meta.url)).replace(/\\/g, '/')
 
 /** كل ملفات الكود المصدرية (بلا الاختبارات ومساعداتها) كنصوص، مقروءة الآن من القرص */
 function sourceFiles(dir: string): [string, string][] {

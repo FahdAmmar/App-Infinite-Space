@@ -4,6 +4,7 @@ import { DiagnosticsSection } from './DiagnosticsSection'
 import { TrashSection } from './TrashSection'
 import { ImportSection } from './ImportSection'
 import { LanguageSection } from './LanguageSection'
+import { PaletteSection } from './PaletteSection'
 import { RecoverySection } from './RecoverySection'
 import { StorageSection } from './StorageSection'
 import { t } from '@/i18n'
@@ -28,6 +29,7 @@ export function DataDialog({ open, onClose }: DataDialogProps) {
         <ImportSection />
         <RecoverySection />
         <TrashSection />
+        <PaletteSection />
         <LanguageSection />
         <DiagnosticsSection />
       </div>

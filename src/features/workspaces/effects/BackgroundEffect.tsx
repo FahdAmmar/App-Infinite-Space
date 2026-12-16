@@ -53,9 +53,9 @@ export function BackgroundEffect({ className }: { className?: string }) {
           onContextLost: () => setFailed(true),
         })
         container.dataset.effect = 'running'
-        // تبديل السمة يغيّر attribute على <html>: نعيد قراءة الألوان عندها
+        // تبديل السمة أو اللوحة يغيّر attribute على <html>: نعيد قراءة الألوان عندها (تدرج الوصلات يتبع اللوحة)
         observer = new MutationObserver(() => scene?.setColors(readColors()))
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] })
       })
       .catch(() => {
         if (!disposed) setFailed(true) // WebGL غير متاح أو فشل تحميل الوحدة: نتجاهل المؤثر بصمت

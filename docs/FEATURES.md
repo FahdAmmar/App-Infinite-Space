@@ -6,15 +6,15 @@ What the application does today, how it looks, and which keyboard shortcuts it s
 
 The look follows six reference screenshots supplied for the project: dark whiteboard/canvas tools with floating pill-shaped bars, a left tool rail, a bottom dock, and tinted cards, plus a light sticky-note board.
 
-- **Colors were sampled from the references**, not guessed: a near-black canvas with thin borders in dark mode, a neutral `#F2F2F2` canvas with white panels in light mode, a white (dark mode) / black (light mode) primary action, and a violet accent for selection.
+- **Colors were sampled from the references**, not guessed: a near-black canvas with thin borders in dark mode, a neutral `#F2F2F2` canvas with white panels in light mode, a white (dark mode) / black (light mode) primary action, and an orange accent for selection and links, over a line grid.
 - **Floating chrome:** the editor has no full-width bars. A top row of pills (logo, breadcrumb, save status, theme), a left rail (select, hand, connect), a bottom dock (sticky note, text, image, link, group), a floating properties panel on the right, and a bottom-right cluster (help, minimap, fit, zoom).
 - **Sticky notes follow the theme:** tinted dark cards with a light border and white text in dark mode; bright paper-like notes with sharp corners and a paper shadow in light mode.
 - **Layout and color values only** were taken as inspiration. No logos, icons, images, or text from the references are used.
-- **Connections:** curved arrows with a violet-to-pink gradient along the line, circular handles on the four sides of every card (shown on hover, selection, or while connecting), a dot at the midpoint of a selected connection, and optional dashed or dotted lines and labels.
+- **Connections:** curved arrows with an orange gradient along the line, circular ports that stay visible on the left and right of every card (top and bottom appear on hover, selection, or while connecting), a “+” button beside the selected card that adds a linked card, a dot at the midpoint of a selected connection, and optional dashed or dotted lines and labels.
 - **Cards:** image, link, and text cards share a small header (icon and label) like the reference cards; tags appear as `#tag` chips inside the card; groups are dashed translucent frames with a title bar.
 - **Motion is restrained and purposeful** (GSAP): the dashboard reveals in sequence, a newly created or duplicated card enters with a short pop, the editor's floating chrome slides in when a workspace opens, and the "Saved" check pops once when a save completes. Nothing animates the canvas itself. All of it is off when the system asks for reduced motion.
 - **Two effects adapted from [Magic UI](https://magicui.design) (MIT):** *Magic Card*, a soft spotlight and glowing border that follow the pointer over a workspace card, and *Border Beam*, a light that travels around the border of the one card on the empty dashboard. Both are plain CSS (no animation library), and the spotlight is written to the element directly, without re-rendering React.
-- **Optional background effect (Three.js):** a slowly turning sphere of violet and pink dots behind the dashboard heading that leans a little toward the pointer. It is decorative, can be turned off with the sparkle button, and is never used in the editor.
+- **Optional background effect (Three.js):** a slowly turning sphere of orange dots behind the dashboard heading that leans a little toward the pointer. It is decorative, can be turned off with the sparkle button, and is never used in the editor.
 - **Not copied:** the references also show collaboration (avatars, remote cursors, Share), a library search bar, and AI features. None of that is in scope for this project.
 
 ## Implementation status

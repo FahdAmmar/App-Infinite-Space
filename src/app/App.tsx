@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router/dom'
 import { Toaster } from '@/components/ui/Toaster'
 import { useImageGarbageCollection } from '@/features/canvas/persistence/useImageGarbageCollection'
 import { useAutoBackup } from '@/features/workspaces/hooks/useAutoBackup'
+import { DEFAULT_PALETTE } from '@/lib/palette'
 import { watchConnectivity } from '@/pwa/connectivity'
 import { useUiStore } from '@/stores/ui-store'
 import { router } from './router'
@@ -10,6 +11,7 @@ import { router } from './router'
 export function App() {
   const theme = useUiStore((state) => state.theme)
   const themeMode = useUiStore((state) => state.themeMode)
+  const palette = useUiStore((state) => state.palette)
   const highContrast = useUiStore((state) => state.highContrast)
   useImageGarbageCollection()
 
@@ -17,6 +19,11 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
+  // اللوحة الأصلية بلا سمة: قيم :root الأساسية هي مصدرها، فلا كتلة CSS لها
+  useEffect(() => {
+    if (palette === DEFAULT_PALETTE) delete document.documentElement.dataset.palette
+    else document.documentElement.dataset.palette = palette
+  }, [palette])
   useEffect(() => {
     if (highContrast) document.documentElement.dataset.contrast = 'high'
     else delete document.documentElement.dataset.contrast

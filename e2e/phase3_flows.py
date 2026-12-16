@@ -131,6 +131,22 @@ with sync_playwright() as p:
     check('edge uses a gradient stroke', 'edge-gradient-' in (first_path.evaluate('e => getComputedStyle(e).stroke') or ''))
     pg.screenshot(path=SHOTS + '/01-edges.png')
 
+    # "+" beside a selected card adds a linked card, also placed correctly in right-to-left
+    pg.mouse.click(200, 150); pg.mouse.click(*center(c)); pg.wait_for_timeout(200)
+    plus = pg.get_by_role('button', name='Add a connected card to the right')
+    before = (pg.locator('.react-flow__node').count(), pg.locator('.react-flow__edge').count())
+    def plus_gap(): return plus.bounding_box()['x'] - (c.bounding_box()['x'] + c.bounding_box()['width'])
+    check('plus button sits just right of the card', 0 < plus_gap() < 60, str(plus_gap()))
+    pg.evaluate("document.documentElement.dir = 'rtl'"); pg.wait_for_timeout(300)
+    rtl_gap = plus_gap()
+    pg.evaluate("document.documentElement.dir = 'ltr'"); pg.wait_for_timeout(300)
+    check('plus button stays beside the card in right-to-left', 0 < rtl_gap < 60, str(rtl_gap))
+    plus.click(); pg.wait_for_timeout(300)
+    after = (pg.locator('.react-flow__node').count(), pg.locator('.react-flow__edge').count())
+    check('plus button adds one linked card', after == (before[0] + 1, before[1] + 1), f'{before} -> {after}')
+    pg.keyboard.press('Escape'); pg.keyboard.press('Control+z'); pg.wait_for_timeout(300)
+    check('one undo removes the card and its link', (pg.locator('.react-flow__node').count(), pg.locator('.react-flow__edge').count()) == before)
+
     # ── صور: اختيار ملفات ──
     pg.mouse.click(200, 150)
     with pg.expect_file_chooser() as fc:

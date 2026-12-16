@@ -6,7 +6,7 @@ const KEY = 'infinitespace:v1:ui'
 
 beforeEach(() => {
   localStorage.clear()
-  useUiStore.setState({ theme: 'dark', themeMode: 'dark', highContrast: false, checklistDismissed: false, workspaceSort: 'modified', backgroundEffect: true, snapToGrid: false, compressImages: true, toasts: [] })
+  useUiStore.setState({ theme: 'dark', themeMode: 'dark', palette: 'ember', highContrast: false, checklistDismissed: false, workspaceSort: 'modified', backgroundEffect: true, snapToGrid: false, compressImages: true, toasts: [] })
 })
 
 async function rehydrateWith(state: unknown): Promise<void> {
@@ -137,6 +137,45 @@ describe('theme modes', () => {
   it('ignores unknown saved values', async () => {
     await rehydrateWith({ themeMode: 'neon', highContrast: 'yes', checklistDismissed: 1 })
     expect(useUiStore.getState()).toMatchObject({ themeMode: 'dark', highContrast: false, checklistDismissed: false })
+  })
+})
+
+describe('palette preference', () => {
+  it('starts on the original palette and can be changed to every other one', () => {
+    expect(useUiStore.getState().palette).toBe('ember')
+    for (const palette of ['ocean', 'forest', 'lavender', 'blossom', 'graphite', 'ember'] as const) {
+      useUiStore.getState().setPalette(palette)
+      expect(useUiStore.getState().palette).toBe(palette)
+    }
+  })
+
+  it('is independent of the dark/light mode in both directions', () => {
+    useUiStore.getState().setPalette('ocean')
+    useUiStore.getState().setThemeMode('light')
+    useUiStore.getState().toggleTheme()
+    expect(useUiStore.getState()).toMatchObject({ palette: 'ocean', theme: 'dark' })
+    useUiStore.getState().setPalette('forest')
+    expect(useUiStore.getState()).toMatchObject({ palette: 'forest', theme: 'dark', themeMode: 'dark' })
+  })
+
+  it('is saved with the other preferences, under the key the first-paint script reads', () => {
+    useUiStore.getState().setPalette('lavender')
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { state?: Record<string, unknown> }
+    expect(saved.state?.palette).toBe('lavender')
+  })
+
+  it('is restored when valid, and falls back to the original for unknown values or older saved data', async () => {
+    await rehydrateWith({ palette: 'blossom', themeMode: 'light' })
+    expect(useUiStore.getState()).toMatchObject({ palette: 'blossom', themeMode: 'light' })
+    // عند بدء التطبيق تكون الحالة الحالية هي الافتراضية، فنعيدها قبل كل تحميل كي نختبر الرجوع إليها
+    for (const bad of ['neon', '', 3, null, { id: 'ocean' }, '__proto__']) {
+      useUiStore.setState({ palette: 'ember' })
+      await rehydrateWith({ palette: bad })
+      expect(useUiStore.getState().palette, String(bad)).toBe('ember')
+    }
+    useUiStore.setState({ palette: 'ember' })
+    await rehydrateWith({ themeMode: 'light' })
+    expect(useUiStore.getState().palette).toBe('ember')
   })
 })
 

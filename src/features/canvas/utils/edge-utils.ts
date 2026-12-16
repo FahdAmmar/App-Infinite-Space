@@ -68,7 +68,9 @@ export function pickHandleSides(
   const sizeB = getNodeSize(to)
   const dx = b.x + sizeB.width / 2 - (a.x + sizeA.width / 2)
   const dy = b.y + sizeB.height / 2 - (a.y + sizeA.height / 2)
-  if (Math.abs(dx) >= Math.abs(dy)) {
+  // Cards with no horizontal overlap link side to side, so branches fan out left to right
+  const clearsSideways = Math.abs(dx) > (sizeA.width + sizeB.width) / 2
+  if (clearsSideways || Math.abs(dx) >= Math.abs(dy)) {
     return dx >= 0 ? { sourceHandle: 'right', targetHandle: 'left' } : { sourceHandle: 'left', targetHandle: 'right' }
   }
   return dy >= 0 ? { sourceHandle: 'bottom', targetHandle: 'top' } : { sourceHandle: 'top', targetHandle: 'bottom' }

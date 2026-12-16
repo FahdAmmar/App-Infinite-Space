@@ -80,6 +80,11 @@ describe('pickHandleSides', () => {
     const tall = at('t', 1200, 1800)
     expect(pickHandleSides(center, tall, byId([center, tall])).sourceHandle).toBe('bottom')
   })
+
+  it('links side to side once the cards no longer overlap horizontally', () => {
+    const farBelow = at('f', 1400, 2000)
+    expect(pickHandleSides(center, farBelow, byId([center, farBelow]))).toEqual({ sourceHandle: 'right', targetHandle: 'left' })
+  })
 })
 
 describe('createEdge / edgeFromConnection', () => {

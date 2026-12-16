@@ -9,6 +9,7 @@ import { InboxSort } from '../components/InboxSort'
 import { QuickCapture } from '../components/QuickCapture'
 import { useDashboardIntake } from '../hooks/useDashboardIntake'
 import { LanguageToggle } from '@/components/ui/LanguageToggle'
+import { PalettePicker } from '@/components/ui/PalettePicker'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useNow } from '@/hooks/useNow'
@@ -160,6 +161,10 @@ export function DashboardPage() {
               <LanguageToggle />
             </div>
             <ThemeToggle />
+            {/* مثل زر اللغة: يختفي على الهاتف (يتجاوز العنقود عرض الشاشة بزر إضافي) ويبقى متاحاً من قسم «ألوان السمة» في نافذة «البيانات» */}
+            <div className="hidden sm:block">
+              <PalettePicker />
+            </div>
             {hasWorkspaces && (
               <Button variant="primary" size="sm" onClick={() => setFormState({ mode: 'create' })} className="h-10">
                 <Plus className="size-4" aria-hidden="true" />

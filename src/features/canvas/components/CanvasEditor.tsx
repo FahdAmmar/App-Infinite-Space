@@ -37,13 +37,14 @@ import { dimEdgesWhere, dimNodesWhere } from '../utils/tag-filter'
 import { markFindMatches } from '../utils/find-marks'
 import type { deriveLinkEdges } from '../utils/link-edges'
 import { hideCollapsedMembers, hideEdgesOfHidden } from '../utils/group-collapse'
+import { applyReplay } from '../utils/replay'
 import { checkConnection, isHandleSide, rejectedDropReason } from '../utils/edge-utils'
 import { eventClientPoint } from '../utils/event-point'
 import { setLastPointer } from '../utils/pointer-tracker'
 import { labelScale } from '../utils/semantic-zoom'
 import type { MenuTarget } from '../utils/context-menu'
 import { AlignmentGuides } from './AlignmentGuides'
-import { CanvasContextMenu, type OpenMenu } from './CanvasContextMenu'
+import type { OpenMenu } from './CanvasContextMenu'
 import { CreationDock } from './CreationDock'
 import { loadOutlinePanel, loadPresentationMode, loadPropertiesPanel, preloadEditorPanels } from './lazy-panels'
 import { SelectionToolbar } from './SelectionToolbar'
@@ -55,9 +56,13 @@ import { t } from '@/i18n'
 
 // تحميل عند الطلب (انظر موضع الاستخدام أدناه)
 // نصيحة اللوحة الفارغة لا يتوقف عليها أول رسم: تُحمَّل كسولاً (ميزانية حزمة المحرر بلا هامش)
+
 const EmptyCanvasHint = lazy(() => import('./EmptyCanvasHint').then((module) => ({ default: module.EmptyCanvasHint })))
 const EditorPills = lazy(() => import('./EditorPills').then((module) => ({ default: module.EditorPills })))
 const OverviewPanel = lazy(() => import('./OverviewPanel').then((module) => ({ default: module.OverviewPanel })))
+// قائمة السياق لا تظهر إلا بالطلب، فلا تُثقل الرسم الأول
+const CanvasContextMenu = lazy(() => import('./CanvasContextMenu').then((module) => ({ default: module.CanvasContextMenu })))
+const ReplayBar = lazy(() => import('./ReplayBar').then((module) => ({ default: module.ReplayBar })))
 const ReviewPanel = lazy(() => import('./ReviewPanel').then((module) => ({ default: module.ReviewPanel })))
 const TimelinePanel = lazy(() => import('./TimelinePanel').then((module) => ({ default: module.TimelinePanel })))
 const HistoryPanel = lazy(() => import('./HistoryPanel').then((module) => ({ default: module.HistoryPanel })))
@@ -160,6 +165,8 @@ export function CanvasEditor() {
     const all = linkEdges.length === 0 ? edges : [...edges, ...linkEdges]
     return hideEdgesOfHidden(dimming === null ? all : dimEdgesWhere(all, nodes, dimming), nodes)
   }, [edges, linkEdges, nodes, dimming])
+  const replayStep = useCanvasStore((state) => state.replayStep)
+  const replayed = useMemo(() => applyReplay(shownNodes, shownEdges, replayStep), [shownNodes, shownEdges, replayStep])
   const tool = useCanvasStore((state) => state.tool)
   const minimapVisible = useCanvasStore((state) => state.minimapVisible)
   // تحديد متعدد: نخفي مقابض الحجم والوصل عن البطاقات المحددة (ازدحام بصري، والإجراء المقصود هو التحريك الجماعي)
@@ -424,8 +431,8 @@ export function CanvasEditor() {
       onDrop={handleDrop}
     >
       <ReactFlow
-        nodes={shownNodes}
-        edges={shownEdges}
+        nodes={replayed.nodes}
+        edges={replayed.edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         onNodesChange={applyNodeChanges}
@@ -470,7 +477,7 @@ export function CanvasEditor() {
         onReconnectEnd={handleReconnectEnd}
         // نتسامح مع اهتزاز بسيط أثناء النقر كي لا يتحول النقر إلى سحب بالخطأ
         nodeDragThreshold={3}
-        // الشبكة بحجم نقاط الخلفية (gap=20) كي يتطابق ما يُرى بما يُلتقط
+        // Two snap steps make one background grid cell (gap=40)
         snapToGrid={snapToGrid}
         snapGrid={SNAP_GRID}
         paneClickDistance={3}
@@ -483,7 +490,7 @@ export function CanvasEditor() {
         proOptions={{ hideAttribution: false }}
         attributionPosition="bottom-left"
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1.3} />
+        <Background variant={BackgroundVariant.Lines} gap={40} />
         <AlignmentGuides lines={guideLines} />
         {minimapVisible && !presenting && (
           <MiniMap<CanvasNode>
@@ -504,7 +511,7 @@ export function CanvasEditor() {
             <ZoomControls commands={commands} />
             {/* شارات عابرة (تنسيب، وسم، تركيز، رجوع، قائمة البدء): لا يتوقف عليها أول رسم، فتُحمَّل في حزمة منفصلة بعده */}
             <Suspense fallback={null}>
-              <EditorPills />
+              <EditorPills commands={commands} />
             </Suspense>
             <SelectionToolbar commands={commands} />
           </>
@@ -526,6 +533,7 @@ export function CanvasEditor() {
           <Suspense fallback={null}>
             {overviewOpen && <OverviewPanel commands={commands} />}
             {reviewOpen && <ReviewPanel commands={commands} />}
+            {replayStep !== null && <ReplayBar />}
             {timelineOpen && <TimelinePanel commands={commands} />}
             {historyOpen && <HistoryPanel />}
           </Suspense>
@@ -535,7 +543,11 @@ export function CanvasEditor() {
         </>
       )}
       <ImagePreviewDialog />
-      {menu !== null && <CanvasContextMenu menu={menu} commands={commands} onClose={closeMenu} />}
+      {menu !== null && (
+        <Suspense fallback={null}>
+          <CanvasContextMenu menu={menu} commands={commands} onClose={closeMenu} />
+        </Suspense>
+      )}
       {fileDragOver && (
         <div aria-hidden="true" className="drop-overlay">
           {t('Drop images to add them')}
